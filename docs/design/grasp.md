@@ -39,21 +39,21 @@ Excluded:
 
 ## Candidate Classes
 
-1) Boundary Layer
+### 1) Boundary Layer
 -------------
 - CacheConfigurationView
 - AddressInputView
 - CacheVisualizationView
 - MetricsPanelView
 
-2) Control Layer
+### 2) Control Layer
 -------------
 - ConfigurationController
 - AddressProcessingController
 - CacheResolutionController
 - VisualizationController
 
-3) Domain Layer
+### 3) Domain Layer
 ------------
 - Cache
 - CacheSet
@@ -63,7 +63,7 @@ Excluded:
 - HashSet
 - Entry
 
-4) Policy Layer
+### 4) Policy Layer
 ------------
 - ReplacementPolicy
 - LRUPolicy
@@ -188,7 +188,7 @@ Coordinates rendering without placing rendering logic in domain classes.
 ### Goal
 Minimize dependencies between classes.
 
-#### Good Example
+#### Example 1
 ```txt
 AddressInputView
       |
@@ -200,7 +200,7 @@ AddressMapper
 ```
 The UI never directly accesses AddressMapper.
 
-#### Good Example
+#### Example 2
 ```txt
 CacheVisualizationView
       |
@@ -212,7 +212,7 @@ AddressMapper
 ```
 Visualization remains independent of address translation.
 
-#### Good Example
+#### Example 3
 ```txt
 Cache
       |
@@ -416,6 +416,7 @@ Benefits:
 | Metrics                     | High Cohesion                       |
 | Entry                       | High Cohesion                       |
 
+
 | Validation Checklist         | Check Status |
 | :---                         | :---         |
 | Controllers assigned         | ✓            |
@@ -426,6 +427,7 @@ Benefits:
 | Protected variations applied | ✓            |
 | Pure fabrication justified   | ✓            |
 | Indirection justified        | ✓            |
+
 
 ## Traceability Mapping
 | Source Artifact             | Supported By                        |
