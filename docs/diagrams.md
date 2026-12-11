@@ -182,7 +182,7 @@ replaceCacheLine(setIndex, newBlock)
 
 ## Package Diagram Flow
 <div align='center'>
-  <img src="images/package_diagram.png" height='500' alt="Package Diagram">
+  <img src="images/package_diagram.png" height='400' alt="Package Diagram">
   <p><b>Fig. 7:</b> Package Diagram </p>
 </div>
 
