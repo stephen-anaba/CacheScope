@@ -8,7 +8,7 @@ System Boundary
 Use Case Relationships
 
 <div align='center'>
-  <img src="docs/images/use_case_diagram.png" height='600' width='110' alt="Use Case Diagram Flow">
+  <img src="images/use_case_diagram.png" height='200' width='600' alt="Use Case Diagram Flow">
   <p><b>Fig. 1:</b> Use Case Diagram Flow </p>
 </div>
 
