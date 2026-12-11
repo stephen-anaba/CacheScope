@@ -86,42 +86,41 @@ Failure Scenario — Invalid Address Input
 
 ## System Sequence Diagrams (SSDs)
 ### SSD — Configure Cache
-User -> CacheScopeSystem:
-    configureCache(size, associativity, blockSize, policy)
-
-CacheScopeSystem -> User:
-    configurationConfirmed()
+<div align='center'>
+  <img src="images/ssd_ConfigureCache.png" height='300' width='400' alt="SSD - Configure Cache">
+  <p><b>Fig. 2:</b> Configure Cache </p>
+</div>
 
 ### SSD — Submit Memory Address
 <div align='center'>
   <img src="images/ssd_SubmitMemoryAddress.png" height='400' width='300' alt="SSD - Submit Memory Address">
-  <p><b>Fig. 2:</b> Submit Memory Address </p>
+  <p><b>Fig. 3:</b> Submit Memory Address </p>
 </div>
 
 ## Operations Contracts
-OC-1 Configure Cache
-Operation
+### OC-1 Configure Cache
+#### Operation
 configureCache(size, associativity, blockSize, policy)
-Cross References
+#### Cross References
 * CUC-1 Configure Cache
-Preconditions
+#### Preconditions
 * Simulation not currently running.
 * Parameters valid.
-Postconditions
+#### Postconditions
 * Cache object created.
 * Sets initialized.
 * Replacement policy selected.
 * Metrics reset.
 
-OC-2 Submit Address
-Operation
+### OC-2 Submit Address
+#### Operation
 submitAddress(hexAddress)
-Cross References
+#### Cross References
 * CUC-2 Submit Memory Address
-Preconditions
+#### Preconditions
 * Cache configured.
 * Address valid hexadecimal.
-Postconditions
+#### Postconditions
 * Address translated.
 * Cache searched.
 * Hit or miss recorded.
@@ -129,182 +128,52 @@ Postconditions
 * Visualization refreshed.
 * Metrics recalculated.
 
-OC-3 Replace Cache Line
-Operation
+### OC-3 Replace Cache Line
+#### Operation
 replaceCacheLine(setIndex, newBlock)
-Cross References
+#### Cross References
 * CUC-12 Replace Cache Line
-Preconditions
+#### Preconditions
 * Cache set full.
 * Miss detected.
-Postconditions
+#### Postconditions
 * Victim line selected.
 * Existing line evicted.
 * New line inserted.
 * Eviction metadata updated.
 
 ## Sequence Diagram — Cache Hit
-User
- |
- | submitAddress()
- v
-UIController
- |
- | validateInput()
- v
-AddressTranslator
- |
- | decomposeAddress()
- v
-CacheController
- |
- | searchSet()
- v
-CacheSet
- |
- | containsTag()
- v
-CacheLine
 
-CacheLine --> CacheSet : hitFound
-
-CacheSet --> CacheController : hit
-
-CacheController --> MetricsManager :
-    incrementHit()
-
-CacheController --> VisualizationEngine :
-    renderHit()
-
-VisualizationEngine --> User :
-    updatedVisualization()
+<div align='center'>
+  <img src="images/sd_CacheHit.png" height='300' width='400' alt="SD - Cache Hit">
+  <p><b>Fig. 4:</b> Cache Hit </p>
+</div>
 
 ## Sequence Diagram — Cache Miss + Eviction
-User
- |
- | submitAddress()
- v
-UIController
- |
- v
-AddressTranslator
- |
- v
-CacheController
- |
- | searchSet()
- v
-CacheSet
- |
- | missDetected
- v
-ReplacementPolicy
- |
- | selectVictim()
- v
-CacheLine
-
-ReplacementPolicy --> CacheController :
-    victimSelected
-
-CacheController --> CacheSet :
-    replaceLine()
-
-CacheController --> MetricsManager :
-    incrementMiss()
-
-CacheController --> VisualizationEngine :
-    animateEviction()
-
-VisualizationEngine --> User :
-    evictionRendered()
+<div align='center'>
+  <img src="images/sd_CacheMissAndEviction.png" height='300' width='500' alt="SD - Cache Miss & Eviction">
+  <p><b>Fig. 5:</b> Cache Miss and Eviction </p>
+</div>
 
 ## Core Conceptual Class Diagram
-+-------------------+
-| Cache             |
-+-------------------+
-| size              |
-| associativity     |
-| blockSize         |
-+-------------------+
-| accessAddress()   |
-| updateState()     |
-+-------------------+
-          |
-          | contains
-          v
-+-------------------+
-| CacheSet          |
-+-------------------+
-| index             |
-| lines             |
-+-------------------+
-| searchLine()      |
-| replaceLine()     |
-+-------------------+
-          |
-          | contains
-          v
-+-------------------+
-| CacheLine         |
-+-------------------+
-| tag               |
-| validBit          |
-| timestamp         |
-+-------------------+
-| updateMetadata()  |
-+-------------------+
-
-+-------------------+
-| AddressTranslator |
-+-------------------+
-| translate()       |
-| visualizeBits()   |
-+-------------------+
-
-+----------------------+
-| ReplacementPolicy    |
-+----------------------+
-| selectVictim()       |
-+----------------------+
-           ^
-           |
-   -----------------
-   |               |
-+---------+   +---------+
-| LRU     |   | FIFO    |
-+---------+   +---------+
-
-+-------------------+
-| MetricsManager    |
-+-------------------+
-| hitCount          |
-| missCount         |
-+-------------------+
-| calculateRates()  |
-+-------------------+
-
-+----------------------+
-| VisualizationEngine  |
-+----------------------+
-| renderCache()        |
-| highlightEvents()    |
-| animateEviction()    |
-+----------------------+
+<div align='center'>
+  <img src="images/core_conceptual_class_diagram.png" height='350' width='400' alt="Core Conceptual Class Diagram">
+  <p><b>Fig. 6:</b> Core Conceptual Class Diagram </p>
+</div>
 
 ## Boundary / Control / Entity Class Diagram
-Boundary Classes
+### Boundary Classes
 * SimulationUI
 * MetricsDashboard
 * CacheVisualizer
 
-Control Classes
+### Control Classes
 * CacheController
 * AddressTranslator
 * SimulationManager
 * MetricsManager
 
-Entity Classes
+### Entity Classes
 * Cache
 * CacheSet
 * CacheLine
@@ -312,40 +181,10 @@ Entity Classes
 * ReplacementPolicy
 
 ## Package Diagram Flow
-+----------------------+
-| Presentation Layer   |
-|----------------------|
-| UI                   |
-| Visualization        |
-+----------------------+
-           |
-           v
-+----------------------+
-| Application Layer    |
-|----------------------|
-| CacheController      |
-| SimulationManager    |
-| MetricsManager       |
-+----------------------+
-           |
-           v
-+----------------------+
-| Domain Layer         |
-|----------------------|
-| Cache                |
-| CacheSet             |
-| CacheLine            |
-| AddressTranslator    |
-| ReplacementPolicy    |
-+----------------------+
-           |
-           v
-+----------------------+
-| Infrastructure Layer |
-|----------------------|
-| Rendering Engine     |
-| Persistence (future) |
-+----------------------+
+<div align='center'>
+  <img src="images/package_diagram.png" height='400' width='400' alt="Package Diagram">
+  <p><b>Fig. 7:</b> Package Diagram </p>
+</div>
 
 ## Package Dependency Flow
 Presentation
