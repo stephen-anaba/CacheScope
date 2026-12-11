@@ -10,59 +10,17 @@ Use Case Relationships
 <div align='center'>
   <img src="images/use_case_diagram.png" height='200' width='600' alt="Use Case Diagram Flow">
   <p><b>Fig. 1:</b> Use Case Diagram Flow </p>
-</div>
+</div> 
 
-                    +----------------------------------+
-                    |        CacheScope System         |
-                    |----------------------------------|
-                    |                                  |
-User -------------->| (CUC-1 Configure Cache)          |
-                    |                                  |
-User -------------->| (CUC-2 Submit Memory Address)   |
-                    |            |                     |
-                    |            v                     |
-                    |     (CUC-4 Input Address)        |
-                    |            |                     |
-                    |            v                     |
-                    |     (CUC-5 Translate Address)   |
-                    |            |                     |
-                    |            v                     |
-                    |     (CUC-6 Visualize Address)   |
-                    |            |                     |
-                    |            v                     |
-                    |     (CUC-7 Search Cache Set)    |
-                    |         /           \            |
-                    |        v             v           |
-                    | (CUC-8 Hit)   (CUC-9 Miss)      |
-                    |                     |            |
-                    |                     v            |
-                    |          (CUC-12 Replace Line)  |
-                    |             /           \        |
-                    |            v             v       |
-                    |      (CUC-10 LRU)  (CUC-11 FIFO)|
-                    |                                  |
-                    |     (CUC-3 Update Cache State)  |
-                    |                |                 |
-                    |                v                 |
-                    |     (CUC-13 Render Cache State) |
-                    |                |                 |
-                    |                v                 |
-                    |   (CUC-14 Highlight Events)     |
-                    |                |                 |
-                    |                v                 |
-                    |    (CUC-15 Animate Evictions)   |
-                    |                                  |
-                    |    (CUC-16 Calculate Hit Rate)  |
-                    |    (CUC-17 Calculate Miss Rate) |
-                    |    (CUC-18 Display Metrics)     |
-                    +----------------------------------+
+### Main Scenario Flow
 
-Main Scenario Flow
-Main Success Scenario — Cache Hit
+#### Main Success Scenario — Cache Hit
+
 Preconditions
 * Cache has been configured.
 * Simulation is initialized.
-Flow
+
+#### Flow
 1. User configures cache parameters.
 2. User submits memory address.
 3. System validates hexadecimal input.
@@ -79,15 +37,19 @@ Flow
 11. System highlights hit visually.
 12. System recalculates hit/miss statistics.
 13. System displays live metrics.
-Postconditions
+
+#### Postconditions
 * Cache state remains consistent.
 * Metrics updated successfully.
 
-Alternate Scenario Flow
-Alternate Scenario — Cache Miss With Eviction
-Trigger
+### Alternate Scenario Flow
+
+#### Alternate Scenario — Cache Miss With Eviction
+
+#### Trigger
 * Requested cache line does not exist.
-Flow
+
+#### Flow
 1. Cache set search fails.
 2. System classifies access as miss.
 3. System checks for available cache line.
@@ -99,48 +61,42 @@ Flow
 8. Eviction animation rendered.
 9. Miss statistics updated.
 10. Live metrics refreshed.
-Postconditions
+
+#### Postconditions
 * New memory block inserted.
 * Evicted block removed correctly.
 
-Failure Scenario Flow
+### Failure Scenario Flow
 Failure Scenario — Invalid Address Input
-Trigger
+
+#### Trigger
 * User enters malformed hexadecimal address.
-Flow
+
+#### Flow
 1. User submits invalid address.
 2. Input validation fails.
 3. System rejects request.
 4. Error message displayed:
     * invalid hexadecimal format
 5. Simulation state remains unchanged.
-Postconditions
+
+#### Postconditions
 * No cache mutation occurs.
 * Metrics remain unchanged.
 
 ## System Sequence Diagrams (SSDs)
-SSD — Configure Cache
+### SSD — Configure Cache
 User -> CacheScopeSystem:
     configureCache(size, associativity, blockSize, policy)
 
 CacheScopeSystem -> User:
     configurationConfirmed()
 
-SSD — Submit Memory Address
-User -> CacheScopeSystem:
-    submitAddress(hexAddress)
-
-CacheScopeSystem -> User:
-    displayAddressBreakdown()
-
-CacheScopeSystem -> User:
-    displayHitOrMiss()
-
-CacheScopeSystem -> User:
-    renderUpdatedCache()
-
-CacheScopeSystem -> User:
-    displayMetrics()
+### SSD — Submit Memory Address
+<div align='center'>
+  <img src="images/ssd_SubmitMemoryAddress.png" height='400' width='300' alt="SSD - Submit Memory Address">
+  <p><b>Fig. 2:</b> Submit Memory Address </p>
+</div>
 
 ## Operations Contracts
 OC-1 Configure Cache
