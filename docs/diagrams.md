@@ -145,7 +145,7 @@ replaceCacheLine(setIndex, newBlock)
 ## Sequence Diagram — Cache Hit
 
 <div align='center'>
-  <img src="images/sd_CacheHit.png" height='300' width='400' alt="SD - Cache Hit">
+  <img src="images/sd_CacheHit.png" height='400' width='520' alt="SD - Cache Hit">
   <p><b>Fig. 4:</b> Cache Hit </p>
 </div>
 
@@ -182,7 +182,7 @@ replaceCacheLine(setIndex, newBlock)
 
 ## Package Diagram Flow
 <div align='center'>
-  <img src="images/package_diagram.png" height='400' width='400' alt="Package Diagram">
+  <img src="images/package_diagram.png" height='500' alt="Package Diagram">
   <p><b>Fig. 7:</b> Package Diagram </p>
 </div>
 
