@@ -149,7 +149,7 @@ replaceCacheLine(setIndex, newBlock)
   <p><b>Fig. 4:</b> Cache Hit </p>
 </div>
 
-## Sequence Diagram — Cache Miss + Eviction
+## Sequence Diagram — Cache Miss and Eviction
 <div align='center'>
   <img src="images/sd_CacheMissAndEviction.png" height='300' width='500' alt="SD - Cache Miss & Eviction">
   <p><b>Fig. 5:</b> Cache Miss and Eviction </p>

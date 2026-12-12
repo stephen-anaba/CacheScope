@@ -2611,99 +2611,78 @@ Hit or miss determination completes.
 ```text
 cache-scope/
 │
-|———— frontend/
-│   │
-│   |——— public/
-│   │
-│   |——— src/
-│   │   │
-│   │   ├── components/
-│   │   │   ├── cache-grid.ts
-│   │   │   ├── control-panel.ts
-│   │   │   ├── metrics-panel.ts
-│   │   │   ├── trace-viewer.ts
-│   │   │   ├── memory-map.ts
-│   │   │   └── simulation-log.ts
-│   │   │
-│   │   ├── services/
-│   │   │   └── api.ts
-│   │   │
-│   │   ├── styles/
-│   │   │   └── global.css
-│   │   │
-│   │   ├── types/
-│   │   │   └── simulation.ts
-│   │   │
-│   │   ├── utils/
-│   │   │   └── formatter.ts
-│   │   │
-│   │   ├── main.ts
-│   │   └── vite-env.d.ts
-│   │
-│   ├── package.json
-│   ├── tsconfig.json
-│   ├── vite.config.ts
-│   └── README.md
+├── frontend/
+│   └── src/
+│       ├── components/
+│       │   ├── ui.ts
+│       │   ├── visualization.ts
+│       │   ├── rendering-engine.ts
+│       │   ├── cache-grid.ts
+│       │   ├── control-panel.ts
+│       │   ├── metrics-panel.ts
+│       │   ├── trace-viewer.ts
+│       │   ├── memory-map.ts
+│       │   └── simulation-log.ts
+│       │
+│       ├── services/
+│       │   └── api.ts
+│       │
+│       ├── styles/
+│       │   └── global.css
+│       │
+│       ├── types/
+│       │   └── simulation.ts
+│       │
+│       └── utils/
+│           └── formatter.ts
 │
 ├── backend/
-│   │
-│   ├── src/
-│   │   │
-│   │   ├── api/
-│   │   │   └── routes.cpp
-│   │   │
-│   │   ├── cache/
-│   │   │   ├── cache.cpp
-│   │   │   ├── cache.h
-│   │   │   ├── cache_block.h
-│   │   │   ├── cache_set.h
-│   │   │   └── replacement_policy.h
-│   │   │
-│   │   ├── hash/
-│   │   │   ├── hash_set.cpp
-│   │   │   └── hash_set.h
-│   │   │
-│   │   ├── simulation/
-│   │   │   ├── simulator.cpp
-│   │   │   ├── simulator.h
-│   │   │   └── metrics.h
-│   │   │
-│   │   ├── utils/
-│   │   │   └── parser.h
-│   │   │
-│   │   └── main.cpp
-│   │
-│   ├── tests/
-│   │
-│   ├── build/
-│   │
-│   ├── CMakeLists.txt
-│   └── README.md
+│   └── src/
+│       │
+│       ├── api/
+│       │   └── routes.cpp
+│       │
+│       ├── application/
+│       │   ├── configuration_controller.h
+|       │   ├── configuration_controller.cpp
+|       │   ├── address_processing_controller.h
+|       │   ├── address_processing_controller.cpp
+|       │   ├── cache_resolution_controller.h
+│       │   └── cache_resolution_controller.cpp
+│       │
+│       ├── cache/
+│       │   ├── cache.h
+│       │   ├── cache.cpp
+│       │   ├── cache_set.h
+│       │   ├── cache_set.cpp
+│       │   ├── cache_line.h
+│       │   ├── address_mapper.h
+│       │   ├── replacement_policy.h
+│       │   ├── lru_policy.h
+│       │   ├── fifo_policy.h
+│       │   └── random_policy.h
+│       │
+│       ├── hash/
+│       │   ├── hash_set.h
+│       │   └── hash_set.cpp
+│       │
+│       ├── simulation/
+│       │   ├── simulation_manager.h
+│       │   ├── simulation_manager.cpp
+│       │   ├── metrics_manager.h
+│       │   ├── metrics_manager.cpp
+│       │   └── metrics.h
+│       │
+│       ├── utils/
+│       │   ├── trace_parser.h
+│       │   └── trace_parser.cpp
+│       │
+│       └── main.cpp
 │
-├── docs/
-│   ├── requirements/
-│   |   ├── cfr.md
-│   |   ├── clfr.md
-│   |   ├── traceability.md
-|   |
-|   ├── use-cases/
-|   ├── uc-2.md
-|
-│   ├── analysis/
-|   |   ├── ssd.md
-|   |   ├── operation-contracts.md
-|   |
-│   ├── design/
-|   |   ├── sequence-diagrams.md
-|   |   ├── class-diagram.md
-|   |   ├── grasp.md
-|   |   ├── package-diagram.md
-|   |
-│   ├── architecture.md
-│   └── decisions/
-|       ├── adr-001-design-first.md
-│
-├── .gitignore
-├── README.md
-└── LICENSE
+└── docs/
+    ├── requirements/
+    ├── use-cases/
+    ├── analysis/
+    ├── design/
+    └── decisions/
 ```
