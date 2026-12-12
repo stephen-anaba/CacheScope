@@ -155,10 +155,10 @@ replaceCacheLine(setIndex, newBlock)
   <p><b>Fig. 5:</b> Cache Miss and Eviction </p>
 </div>
 
-## Core Conceptual Class Diagram
+## Core Design Class Diagram
 <div align='center'>
-  <img src="images/core_conceptual_class_diagram.png" height='350' width='400' alt="Core Conceptual Class Diagram">
-  <p><b>Fig. 6:</b> Core Conceptual Class Diagram </p>
+  <img src="images/core_design_class_diagram.png" height='250' width='420' alt="Core Design Class Diagram">
+  <p><b>Fig. 6:</b> Core Design Class Diagram -- Domain Layer</p>
 </div>
 
 ## Boundary / Control / Entity Class Diagram
