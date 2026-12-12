@@ -41,15 +41,17 @@ submitAddress(hexAddress)
 ---
 
 ## OC-3 Replace Cache Line
-Operation
+### Operation
 replaceCacheLine(setIndex, newBlock)
 
-Cross References
+### Cross References
 * CUC-12 Replace Cache Line
-Preconditions
+
+### Preconditions
 * Cache set full.
 * Miss detected.
-Postconditions
+
+### Postconditions
 * Victim line selected.
 * Existing line evicted.
 * New line inserted.

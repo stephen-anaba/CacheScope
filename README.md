@@ -90,15 +90,14 @@ CacheScope/
 ```txt
 CacheScope follows a layered modular-monolith architecture with strong subsystem separation.
 
-Frontend (Presentation Layer)
+Presentation Layer
         ↓
-Backend API Layer
-        ↓
-Simulation/Application Layer
+Application Layer
         ↓
 Cache Domain Layer
-        ↓
-Infrastructure/Data Structure Layer
+        ^
+        |
+Infrastructure Layer
 ```
 
 ### Core Subsystems
