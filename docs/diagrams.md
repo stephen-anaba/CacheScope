@@ -157,7 +157,7 @@ replaceCacheLine(setIndex, newBlock)
 
 ## Core Design Class Diagram
 <div align='center'>
-  <img src="images/core_design_class_diagram.png" height='250' width='420' alt="Core Design Class Diagram">
+  <img src="images/core_design_class_diagram.png" height='420' width='250' alt="Core Design Class Diagram">
   <p><b>Fig. 6:</b> Core Design Class Diagram -- Domain Layer</p>
 </div>
 
