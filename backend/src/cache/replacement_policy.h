@@ -1,5 +1,5 @@
 // replacement_policy.h
-
+//  This is the abstraction that protects Cache from changes in replacement algorithms.
 
 #pragma once
 
@@ -14,16 +14,18 @@
 // Each policy receives the cache lines belonging to one set.
 // The current LRU and FIFO implementations are stateless because
 // replacement metadata is maintained inside CacheLine.
+
 class ReplacementPolicy {
 public:
     virtual ~ReplacementPolicy() = default;
-
     // Selects the index of the cache line to evict.
+
     virtual size_t selectVictim(
         const std::vector<CacheLine>& lines
     ) const = 0;
 
     // Updates replacement metadata when an existing line is accessed.
+
     virtual void onAccess(
         CacheLine& line,
         uint64_t timestamp
@@ -43,4 +45,5 @@ public:
     // Returns the human-readable replacement algorithm name.
     virtual const char* name() const = 0;
 };
+
 
