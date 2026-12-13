@@ -1,6 +1,5 @@
 // SimulationManager class
 
-
 #pragma once
 
 #include "../cache/cache.h"
