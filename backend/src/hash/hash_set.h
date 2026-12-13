@@ -14,6 +14,11 @@
  * - 64-bit hashing with 7-bit fingerprint optimization
  * - Dynamic resizing (rehashing)
  * - Tombstone-based deletion
+ * Useful For:
+ * - Tracking unique memory addresses in trace analysis.
+   - Detecting duplicate entries in certain simulation workflows.
+   - Maintaining auxiliary lookup structures.
+   - Supporting future trace statistics
  */
 class HashSet {
 private: 
