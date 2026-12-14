@@ -138,6 +138,9 @@ const ReplacementPolicy& Cache::getReplacementPolicy() const {
     return *policy_;
 }
 
+// Postcondition: restore every line to its default state.
+// Reset operation should avoid division by zero when 
+// calculating hit & miss rates.
 void Cache::reset() {
     // Reset every cache set.
     for (CacheSet& set : sets_) {

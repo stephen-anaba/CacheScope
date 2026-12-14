@@ -1,4 +1,3 @@
-// SimulationManager class
 
 #pragma once
 
@@ -8,45 +7,71 @@
 #include "../application/cache_resolution_controller.h"
 
 #include "metrics_manager.h"
-
+#include "../utils/trace_parser.h"
+#include <cstdint>
 #include <memory>
 #include <string>
 
+// Stores the configuration used to initialize the cache.
 struct SimulationConfiguration {
-    uint64_t cacheSize;
-    uint64_t associativity;
-    uint64_t blockSize;
+    uint64_t cacheSize = 0;
+    uint64_t associativity = 0;
+    uint64_t blockSize = 0;
     std::string policy;
 };
 
 class SimulationManager {
 private:
+    // Owns the active cache instance.
     std::unique_ptr<Cache> cache_;
+
+    // Preserves the configuration for subsequent resets.
     SimulationConfiguration configuration_{};
+
+    // Tracks simulation metrics.
     MetricsManager metricsManager_;
+
+    // Handles memory address parsing.
     AddressProcessingController addressController_;
+
+    // Creates caches and replacement policies.
     ConfigurationController configurationController_;
 
 public:
+    SimulationManager() = default;
+
+    // Executes a sequence of parsed memory accesses.
+    std::vector<CacheAccessResult> executeTrace(
+        const std::vector<MemoryTraceEntry>& entries
+    );
+
+    // Configures the cache and stores its configuration.
     void configure(
         uint64_t cacheSize,
         uint64_t associativity,
         uint64_t blockSize,
-        const std::string& policy,
-        configuration_ = {cacheSize, associativity, blockSize, policy};
+        const std::string& policy
     );
 
+    // Processes one memory access.
     CacheAccessResult submitAddress(
         const std::string& hexAddress,
         MemoryOperation operation
     );
 
+    // Resets cache contents and metrics.
     void reset();
 
+    // Indicates whether a cache has been configured.
     bool isConfigured() const;
 
+    // Provides read-only access to simulation metrics.
     const Metrics& getMetrics() const;
 
+    // Provides read-only access to the active cache.
     const Cache& getCache() const;
+
+    // Provides access to the active configuration.
+    const SimulationConfiguration& getConfiguration() const;
 };
 
