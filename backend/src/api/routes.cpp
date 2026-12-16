@@ -17,6 +17,8 @@ Thread-safe access to SimulationManager.
 #include "crow.h"
 #include <algorithm>
 #include <cctype>
+#include <cmath>
+#include <limits>
 #include <memory>
 #include <mutex>
 #include <sstream>
@@ -30,604 +32,624 @@ Thread-safe access to SimulationManager.
 namespace {
 
 // Creates a JSON HTTP response.
-crow::response jsonResponse(
-    int status,
-    crow::json::wvalue body
-) {
-    crow::response response;
+crow::response jsonResponse(int status, crow::json::wvalue body) {
+  crow::response response;
 
-    response.code = status;
-    response.set_header(
-        "Content-Type",
-        "application/json"
-    );
+  response.code = status;
+  response.set_header("Content-Type", "application/json");
 
-    response.body = body.dump();
+  response.body = body.dump();
 
-    return response;
+  return response;
 }
 
 // Creates a standardized error response.
-crow::response errorResponse(
-    int status,
-    const std::string& message
-) {
-    crow::json::wvalue body;
+crow::response errorResponse(int status, const std::string &message) {
+  crow::json::wvalue body;
 
-    body["success"] = false;
-    body["error"] = message;
+  body["success"] = false;
+  body["error"] = message;
 
-    return jsonResponse(status, std::move(body));
+  return jsonResponse(status, std::move(body));
 }
 
 // Converts an access result into JSON.
-crow::json::wvalue accessToJson(
-    const CacheAccessResult& result
-) {
-    crow::json::wvalue json;
+crow::json::wvalue accessToJson(const CacheAccessResult &result) {
+  crow::json::wvalue json;
 
-    json["hit"] = result.hit;
-    json["eviction"] = result.eviction;
-    json["dirtyEviction"] = result.dirtyEviction;
+  json["hit"] = result.hit;
+  json["eviction"] = result.eviction;
+  json["dirtyEviction"] = result.dirtyEviction;
 
-    json["address"] = result.address;
-    json["tag"] = result.tag;
-    json["setIndex"] = result.setIndex;
-    json["blockOffset"] = result.blockOffset;
-    json["way"] = result.way;
+  json["address"] = result.address;
+  json["tag"] = result.tag;
+  json["setIndex"] = result.setIndex;
+  json["blockOffset"] = result.blockOffset;
+  json["way"] = result.way;
 
-    return json;
+  return json;
 }
 
 // Converts the metrics structure into JSON.
-crow::json::wvalue metricsToJson(
-    const Metrics& metrics
-) {
-    crow::json::wvalue json;
+crow::json::wvalue metricsToJson(const Metrics &metrics) {
+  crow::json::wvalue json;
 
-    json["totalAccesses"] = metrics.totalAccesses;
-    json["hits"] = metrics.hits;
-    json["misses"] = metrics.misses;
-    json["evictions"] = metrics.evictions;
-    json["dirtyEvictions"] = metrics.dirtyEvictions;
+  json["totalAccesses"] = metrics.totalAccesses;
+  json["hits"] = metrics.hits;
+  json["misses"] = metrics.misses;
+  json["evictions"] = metrics.evictions;
+  json["dirtyEvictions"] = metrics.dirtyEvictions;
 
-    json["hitRate"] = metrics.hitRate;
-    json["missRate"] = metrics.missRate;
+  json["hitRate"] = metrics.hitRate;
+  json["missRate"] = metrics.missRate;
 
-    return json;
+  return json;
 }
 
 // Creates a complete snapshot of the current cache.
-crow::json::wvalue cacheToJson(
-    const Cache& cache
-) {
-    crow::json::wvalue json;
+crow::json::wvalue cacheToJson(const Cache &cache) {
+  crow::json::wvalue json;
 
-    const auto& sets = cache.getSets();
+  const auto &sets = cache.getSets();
 
-    json["numberOfSets"] = sets.size();
-    json["blockSize"] =
-        cache.getAddressMapper().getBlockSize();
+  json["numberOfSets"] = sets.size();
+  json["blockSize"] = cache.getAddressMapper().getBlockSize();
 
-    json["associativity"] =
-        sets.empty() ? 0 : sets.front().getLines().size();
+  json["associativity"] = sets.empty() ? 0 : sets.front().getLines().size();
 
-    json["replacementPolicy"] =
-        cache.getReplacementPolicy().name();
+  json["replacementPolicy"] = cache.getReplacementPolicy().name();
 
-    crow::json::wvalue::list setList;
+  crow::json::wvalue::list setList;
 
-    // Iterate through every cache set.
-    for (size_t setIndex = 0;
-         setIndex < sets.size();
-         ++setIndex) {
+  // Iterate through every cache set.
+  for (size_t setIndex = 0; setIndex < sets.size(); ++setIndex) {
 
-        const CacheSet& set = sets[setIndex];
+    const CacheSet &set = sets[setIndex];
 
-        crow::json::wvalue setJson;
+    crow::json::wvalue setJson;
 
-        setJson["index"] = setIndex;
+    setJson["index"] = setIndex;
 
-        crow::json::wvalue::list lineList;
+    crow::json::wvalue::list lineList;
 
-        // Iterate through every cache line.
-        for (size_t way = 0;
-             way < set.getLines().size();
-             ++way) {
+    // Iterate through every cache line.
+    for (size_t way = 0; way < set.getLines().size(); ++way) {
 
-            const CacheLine& line = set.getLines()[way];
+      const CacheLine &line = set.getLines()[way];
 
-            crow::json::wvalue lineJson;
+      crow::json::wvalue lineJson;
 
-            lineJson["way"] = way;
-            lineJson["tag"] = line.getTag();
+      lineJson["way"] = way;
+      lineJson["tag"] = line.getTag();
 
-            lineJson["valid"] = line.isValid();
-            lineJson["dirty"] = line.isDirty();
+      lineJson["valid"] = line.isValid();
+      lineJson["dirty"] = line.isDirty();
 
-            lineJson["lastAccessTime"] =
-                line.getLastAccessTime();
+      lineJson["lastAccessTime"] = line.getLastAccessTime();
 
-            lineJson["insertionTime"] =
-                line.getInsertionTime();
+      lineJson["insertionTime"] = line.getInsertionTime();
 
-            lineList.emplace_back(
-                std::move(lineJson)
-            );
-        }
-
-        setJson["lines"] = std::move(lineList);
-
-        setList.emplace_back(
-            std::move(setJson)
-        );
+      lineList.emplace_back(std::move(lineJson));
     }
 
-    json["sets"] = std::move(setList);
+    setJson["lines"] = std::move(lineList);
 
-    return json;
+    setList.emplace_back(std::move(setJson));
+  }
+
+  json["sets"] = std::move(setList);
+
+  return json;
 }
 
 // Ensures that a JSON request contains an object.
-bool isJsonObject(const crow::json::rvalue& body) {
-    return body.t() == crow::json::type::Object;
+bool isJsonObject(const crow::json::rvalue &body) {
+  return body.t() == crow::json::type::Object;
 }
 
 // Retrieves a required string field.
-std::string requiredString(
-    const crow::json::rvalue& body,
-    const std::string& key
-) {
-    if (!body.has(key) ||
-        body[key].t() != crow::json::type::String) {
+std::string requiredString(const crow::json::rvalue &body,
+                           const std::string &key) {
+  if (!body.has(key) || body[key].t() != crow::json::type::String) {
 
-        throw std::invalid_argument(
-            "Missing or invalid string field: " + key
-        );
-    }
+    throw std::invalid_argument("Missing or invalid string field: " + key);
+  }
 
-    return body[key].s();
+  return body[key].s();
 }
 
-// Retrieves a required unsigned integer field.
-uint64_t requiredUnsigned(
-    const crow::json::rvalue& body,
-    const std::string& key
-) {
-    if (!body.has(key) ||
-        body[key].t() != crow::json::type::Number) {
+// Retrieves a required unsigned integer from a JSON object.
+//
+// Rejects:
+// - Missing fields.
+// - Non-numeric fields.
+// - Negative numbers.
+// - Fractional numbers.
+// - Values exceeding uint64_t.
+uint64_t requiredUnsigned(const crow::json::rvalue &body,
+                          const std::string &key) {
+  if (!body.has(key)) {
+    throw std::invalid_argument("Missing required numeric field: " + key);
+  }
 
-        throw std::invalid_argument(
-            "Missing or invalid numeric field: " + key
-        );
-    }
+  const auto &field = body[key];
 
-    const auto value = body[key].u();
+  if (field.t() != crow::json::type::Number) {
+    throw std::invalid_argument("Field must be an unsigned integer: " + key);
+  }
 
-    return value;
-}
+  // Crow's JSON numeric accessor provides a floating-point value.
+  // Validate its range and integrality before conversion.
+  const double value = field.d();
+
+  if (!std::isfinite(value) || value < 0.0 || std::floor(value) != value ||
+      static_cast<long double>(value) >
+          static_cast<long double>(std::numeric_limits<uint64_t>::max())) {
+
+    throw std::invalid_argument("Field must be a non-negative integer: " + key);
+  }
+
+  return static_cast<uint64_t>(value);
+} // end of requiredUnsigned()
 
 // Normalizes policy names.
 std::string normalizePolicy(std::string policy) {
-    std::transform(
-        policy.begin(),
-        policy.end(),
-        policy.begin(),
-        [](unsigned char character) {
-            return static_cast<char>(
-                std::toupper(character)
-            );
-        }
-    );
+  std::transform(policy.begin(), policy.end(), policy.begin(),
+                 [](unsigned char character) {
+                   return static_cast<char>(std::toupper(character));
+                 });
 
-    return policy;
+  return policy;
 }
 
 } // namespace
-
 
 // --------------------------------------------------
 // ROUTE REGISTRATION
 // --------------------------------------------------
 
-void registerRoutes(
-    crow::SimpleApp& app,
-    SimulationManager& simulation
-) {
-    // All requests that access the simulation share this mutex.
-    // This protects the mutable simulation state from concurrent
-    // HTTP requests.
-    auto simulationMutex =
-        std::make_shared<std::mutex>();
+void registerRoutes(crow::SimpleApp &app, SimulationManager &simulation) {
+  // All requests that access the simulation share this mutex.
+  // This protects the mutable simulation state from concurrent
+  // HTTP requests.
+  auto simulationMutex = std::make_shared<std::mutex>();
 
+  // --------------------------------------------------
+  // GET /
+  // --------------------------------------------------
 
-    // --------------------------------------------------
-    // POST /api/configure
-    // --------------------------------------------------
+  // Provides a simple landing endpoint for developers.
+  // This makes http://localhost:18080 useful in a browser
+  // instead of returning Crow's default 404 response.
+/*  CROW_ROUTE(app, "/")
+  ([]() {
+    crow::json::wvalue response;
 
-    CROW_ROUTE(app, "/api/configure")
-        .methods(crow::HTTPMethod::Post)
-    ([&simulation, simulationMutex](
-        const crow::request& request
-    ) {
-        std::lock_guard<std::mutex> lock(
-            *simulationMutex
-        );
+    response["application"] = "CacheScope";
+    response["description"] =
+        "Cache Memory Simulation and Visualization System";
 
-        try {
-            auto body = crow::json::load(request.body);
+    response["version"] = "1.0.0";
+    response["status"] = "running";
 
-            if (!body || !isJsonObject(body)) {
-                return errorResponse(
-                    400,
-                    "Invalid JSON request."
-                );
+    crow::json::wvalue::list endpoints;
+
+    endpoints.emplace_back("GET /api/health");
+    endpoints.emplace_back("GET /api/status");
+    endpoints.emplace_back("GET /api/cache");
+    endpoints.emplace_back("GET /api/metrics");
+    endpoints.emplace_back("POST /api/configure");
+    endpoints.emplace_back("POST /api/access");
+    endpoints.emplace_back("POST /api/trace");
+    endpoints.emplace_back("POST /api/reset");
+
+    response["endpoints"] = std::move(endpoints);
+
+    return jsonResponse(200, std::move(response));
+  });
+
+  // --------------------------------------------------
+  // GET /api/health
+  // --------------------------------------------------
+
+  // Provides a lightweight health check.
+  //
+  // This endpoint confirms that the HTTP server is responding.
+  // It does not require the cache to have been configured.
+  CROW_ROUTE(app, "/api/health")
+  ([]() {
+    crow::json::wvalue response;
+
+    response["success"] = true;
+    response["status"] = "healthy";
+    response["application"] = "CacheScope";
+
+    return jsonResponse(200, std::move(response));
+  });*/
+
+  // --------------------------------------------------
+  // GET /
+  // --------------------------------------------------
+
+  // Provides a simple landing endpoint so opening the server
+  // address in a browser does not produce an unexplained 404.
+  CROW_ROUTE(app, "/")
+  ([]() {
+    crow::json::wvalue response;
+
+    response["success"] = true;
+    response["application"] = "CacheScope";
+    response["description"] = "Cache Memory Simulation and Visualization API";
+    response["version"] = "1.0.0";
+    response["message"] = "The CacheScope backend is running.";
+
+    response["endpoints"]["health"] = "/api/health";
+    response["endpoints"]["status"] = "/api/status";
+    response["endpoints"]["configure"] = "/api/configure";
+    response["endpoints"]["access"] = "/api/access";
+    response["endpoints"]["trace"] = "/api/trace";
+    response["endpoints"]["cache"] = "/api/cache";
+    response["endpoints"]["metrics"] = "/api/metrics";
+    response["endpoints"]["reset"] = "/api/reset";
+
+    return jsonResponse(200, std::move(response));
+  });
+
+  // --------------------------------------------------
+  // GET /api/health
+  // --------------------------------------------------
+
+  // Reports whether the HTTP application is responding.
+  // This endpoint deliberately does not require cache configuration.
+  CROW_ROUTE(app, "/api/health")
+  ([]() {
+    crow::json::wvalue response;
+
+    response["success"] = true;
+    response["status"] = "healthy";
+    response["application"] = "CacheScope";
+
+    return jsonResponse(200, std::move(response));
+  });
+
+  // --------------------------------------------------
+  // POST /api/configure
+  // --------------------------------------------------
+
+  CROW_ROUTE(app, "/api/configure")
+      .methods(crow::HTTPMethod::Post)(
+          [&simulation, simulationMutex](const crow::request &request) {
+            std::lock_guard<std::mutex> lock(*simulationMutex);
+
+            try {
+              auto body = crow::json::load(request.body);
+
+              if (!body || !isJsonObject(body)) {
+                return errorResponse(400, "Invalid JSON request.");
+              }
+
+              const uint64_t cacheSize = requiredUnsigned(body, "cacheSize");
+
+              const uint64_t associativity =
+                  requiredUnsigned(body, "associativity");
+
+              const uint64_t blockSize = requiredUnsigned(body, "blockSize");
+
+              const std::string policy =
+                  normalizePolicy(requiredString(body, "policy"));
+
+              // Configure the simulation.
+              simulation.configure(cacheSize, associativity, blockSize, policy);
+
+              crow::json::wvalue response;
+
+              response["success"] = true;
+              response["message"] = "Cache configured successfully.";
+
+              response["configuration"]["cacheSize"] = cacheSize;
+
+              response["configuration"]["associativity"] = associativity;
+
+              response["configuration"]["blockSize"] = blockSize;
+
+              response["configuration"]["policy"] = policy;
+
+              return jsonResponse(200, std::move(response));
+            } catch (const std::invalid_argument &error) {
+              return errorResponse(400, error.what());
+            } catch (const std::exception &error) {
+              return errorResponse(500, error.what());
             }
+          });
 
-            const uint64_t cacheSize =
-                requiredUnsigned(body, "cacheSize");
+  // --------------------------------------------------
+  // POST /api/access
+  // --------------------------------------------------
 
-            const uint64_t associativity =
-                requiredUnsigned(body, "associativity");
+  CROW_ROUTE(app, "/api/access")
+      .methods(crow::HTTPMethod::Post)(
+          [&simulation, simulationMutex](const crow::request &request) {
+            std::lock_guard<std::mutex> lock(*simulationMutex);
 
-            const uint64_t blockSize =
-                requiredUnsigned(body, "blockSize");
+            try {
+              auto body = crow::json::load(request.body);
 
-            const std::string policy =
-                normalizePolicy(
-                    requiredString(body, "policy")
-                );
+              if (!body || !isJsonObject(body)) {
+                return errorResponse(400, "Invalid JSON request.");
+              }
 
-            // Configure the simulation.
-            simulation.configure(
-                cacheSize,
-                associativity,
-                blockSize,
-                policy
-            );
+              const std::string address = requiredString(body, "address");
 
-            crow::json::wvalue response;
+              std::string operation =
+                  normalizePolicy(requiredString(body, "operation"));
 
-            response["success"] = true;
-            response["message"] =
-                "Cache configured successfully.";
+              MemoryOperation memoryOperation;
 
-            response["configuration"]["cacheSize"] =
-                cacheSize;
-
-            response["configuration"]["associativity"] =
-                associativity;
-
-            response["configuration"]["blockSize"] =
-                blockSize;
-
-            response["configuration"]["policy"] =
-                policy;
-
-            return jsonResponse(
-                200,
-                std::move(response)
-            );
-        }
-        catch (const std::invalid_argument& error) {
-            return errorResponse(400, error.what());
-        }
-        catch (const std::exception& error) {
-            return errorResponse(500, error.what());
-        }
-    });
-
-
-    // --------------------------------------------------
-    // POST /api/access
-    // --------------------------------------------------
-
-    CROW_ROUTE(app, "/api/access")
-        .methods(crow::HTTPMethod::Post)
-    ([&simulation, simulationMutex](
-        const crow::request& request
-    ) {
-        std::lock_guard<std::mutex> lock(
-            *simulationMutex
-        );
-
-        try {
-            auto body = crow::json::load(request.body);
-
-            if (!body || !isJsonObject(body)) {
-                return errorResponse(
-                    400,
-                    "Invalid JSON request."
-                );
-            }
-
-            const std::string address =
-                requiredString(body, "address");
-
-            std::string operation =
-                normalizePolicy(
-                    requiredString(body, "operation")
-                );
-
-            MemoryOperation memoryOperation;
-
-            if (operation == "READ") {
+              if (operation == "READ") {
                 memoryOperation = MemoryOperation::READ;
-            }
-            else if (operation == "WRITE") {
+              } else if (operation == "WRITE") {
                 memoryOperation = MemoryOperation::WRITE;
+              } else {
+                return errorResponse(400, "Operation must be READ or WRITE.");
+              }
+
+              // Process the requested memory access.
+              const CacheAccessResult result =
+                  simulation.submitAddress(address, memoryOperation);
+
+              crow::json::wvalue response;
+
+              response["success"] = true;
+              response["result"] = accessToJson(result);
+
+              response["metrics"] = metricsToJson(simulation.getMetrics());
+
+              // Return the updated cache snapshot.
+              response["cache"] = cacheToJson(simulation.getCache());
+
+              return jsonResponse(200, std::move(response));
+            } catch (const std::invalid_argument &error) {
+              return errorResponse(400, error.what());
+            } catch (const std::logic_error &error) {
+              return errorResponse(409, error.what());
+            } catch (const std::exception &error) {
+              return errorResponse(500, error.what());
             }
-            else {
-                return errorResponse(
-                    400,
-                    "Operation must be READ or WRITE."
-                );
+          });
+
+  // --------------------------------------------------
+  // POST /api/trace
+  // --------------------------------------------------
+
+  CROW_ROUTE(app, "/api/trace")
+      .methods(crow::HTTPMethod::Post)(
+          [&simulation, simulationMutex](const crow::request &request) {
+            std::lock_guard<std::mutex> lock(*simulationMutex);
+
+            try {
+              auto body = crow::json::load(request.body);
+
+              if (!body || !isJsonObject(body)) {
+                return errorResponse(400, "Invalid JSON request.");
+              }
+
+              // Accept trace content directly instead of a server path.
+              const std::string content = requiredString(body, "content");
+
+              std::istringstream traceStream(content);
+
+              // Parse the entire trace before executing any accesses.
+              const auto entries = TraceParser::parse(traceStream);
+
+              // Execute the parsed memory operations sequentially.
+              const auto results = simulation.executeTrace(entries);
+
+              crow::json::wvalue response;
+
+              response["success"] = true;
+              response["processedEntries"] = results.size();
+
+              crow::json::wvalue::list resultList;
+
+              for (const CacheAccessResult &result : results) {
+                resultList.emplace_back(accessToJson(result));
+              }
+
+              response["results"] = std::move(resultList);
+
+              response["metrics"] = metricsToJson(simulation.getMetrics());
+
+              response["cache"] = cacheToJson(simulation.getCache());
+
+              return jsonResponse(200, std::move(response));
+            } catch (const TraceParseError &error) {
+              crow::json::wvalue response;
+
+              response["success"] = false;
+              response["error"] = error.what();
+              response["lineNumber"] = error.getLineNumber();
+
+              return jsonResponse(400, std::move(response));
+            } catch (const std::invalid_argument &error) {
+              return errorResponse(400, error.what());
+            } catch (const std::logic_error &error) {
+              return errorResponse(409, error.what());
+            } catch (const std::exception &error) {
+              return errorResponse(500, error.what());
             }
+          });
 
-            // Process the requested memory access.
-            const CacheAccessResult result =
-                simulation.submitAddress(
-                    address,
-                    memoryOperation
-                );
+  // --------------------------------------------------
+  // POST /api/reset
+  // --------------------------------------------------
 
-            crow::json::wvalue response;
+  CROW_ROUTE(app, "/api/reset")
+      .methods(crow::HTTPMethod::Post)(
+          [&simulation, simulationMutex](const crow::request &) {
+            std::lock_guard<std::mutex> lock(*simulationMutex);
 
-            response["success"] = true;
-            response["result"] = accessToJson(result);
+            try {
+              simulation.reset();
 
-            response["metrics"] =
-                metricsToJson(simulation.getMetrics());
+              crow::json::wvalue response;
 
-            // Return the updated cache snapshot.
-            response["cache"] =
-                cacheToJson(simulation.getCache());
+              response["success"] = true;
+              response["message"] = "Simulation reset successfully.";
 
-            return jsonResponse(
-                200,
-                std::move(response)
-            );
-        }
-        catch (const std::invalid_argument& error) {
-            return errorResponse(400, error.what());
-        }
-        catch (const std::logic_error& error) {
-            return errorResponse(409, error.what());
-        }
-        catch (const std::exception& error) {
-            return errorResponse(500, error.what());
-        }
-    });
+              response["metrics"] = metricsToJson(simulation.getMetrics());
 
+              response["cache"] = cacheToJson(simulation.getCache());
 
-    // --------------------------------------------------
-    // POST /api/trace
-    // --------------------------------------------------
-
-    CROW_ROUTE(app, "/api/trace")
-        .methods(crow::HTTPMethod::Post)
-    ([&simulation, simulationMutex](
-        const crow::request& request
-    ) {
-        std::lock_guard<std::mutex> lock(
-            *simulationMutex
-        );
-
-        try {
-            auto body = crow::json::load(request.body);
-
-            if (!body || !isJsonObject(body)) {
-                return errorResponse(
-                    400,
-                    "Invalid JSON request."
-                );
+              return jsonResponse(200, std::move(response));
+            } catch (const std::logic_error &error) {
+              return errorResponse(409, error.what());
+            } catch (const std::exception &error) {
+              return errorResponse(500, error.what());
             }
+          });
 
-            // Accept trace content directly instead of a server path.
-            const std::string content =
-                requiredString(body, "content");
+  // --------------------------------------------------
+  // GET /api/metrics
+  // --------------------------------------------------
 
-            std::istringstream traceStream(content);
+  CROW_ROUTE(app, "/api/metrics")
+  ([&simulation, simulationMutex]() {
+    std::lock_guard<std::mutex> lock(*simulationMutex);
 
-            // Parse the entire trace before executing any accesses.
-            const auto entries =
-                TraceParser::parse(traceStream);
+    crow::json::wvalue response;
 
-            // Execute the parsed memory operations sequentially.
-            const auto results =
-                simulation.executeTrace(entries);
+    response["success"] = true;
 
-            crow::json::wvalue response;
+    response["metrics"] = metricsToJson(simulation.getMetrics());
 
-            response["success"] = true;
-            response["processedEntries"] =
-                results.size();
+    return jsonResponse(200, std::move(response));
+  });
 
-            crow::json::wvalue::list resultList;
+  // --------------------------------------------------
+  // GET /api/cache/summary
+  // --------------------------------------------------
 
-            for (const CacheAccessResult& result : results) {
-                resultList.emplace_back(
-                    accessToJson(result)
-                );
-            }
+  CROW_ROUTE(app, "/api/cache/summary")
+  ([&simulation, simulationMutex]() {
+    // Protect the simulation while inspecting cache state.
+    std::lock_guard<std::mutex> lock(*simulationMutex);
 
-            response["results"] =
-                std::move(resultList);
+    try {
 
-            response["metrics"] =
-                metricsToJson(simulation.getMetrics());
+      // A cache must be configured before a summary
+      // can be generated.
+      if (!simulation.isConfigured()) {
+        return errorResponse(409, "Cache has not been configured.");
+      }
 
-            response["cache"] =
-                cacheToJson(simulation.getCache());
+      const Cache &cache = simulation.getCache();
 
-            return jsonResponse(
-                200,
-                std::move(response)
-            );
+      const auto &sets = cache.getSets();
+
+      crow::json::wvalue response;
+
+      response["success"] = true;
+
+      // Return the main cache configuration.
+      response["cache"]["numberOfSets"] = sets.size();
+
+      response["cache"]["blockSize"] = cache.getAddressMapper().getBlockSize();
+
+      response["cache"]["associativity"] =
+          sets.empty() ? 0 : sets.front().getLines().size();
+
+      response["cache"]["replacementPolicy"] =
+          cache.getReplacementPolicy().name();
+
+      // Calculate aggregate cache-line statistics.
+      uint64_t totalLines = 0;
+      uint64_t validLines = 0;
+      uint64_t dirtyLines = 0;
+
+      for (const CacheSet &set : sets) {
+
+        for (const CacheLine &line : set.getLines()) {
+
+          ++totalLines;
+
+          if (line.isValid()) {
+            ++validLines;
+          }
+
+          if (line.isValid() && line.isDirty()) {
+            ++dirtyLines;
+          }
         }
-        catch (const TraceParseError& error) {
-            crow::json::wvalue response;
+      }
 
-            response["success"] = false;
-            response["error"] = error.what();
-            response["lineNumber"] = error.getLineNumber();
+      // Return aggregate statistics rather than
+      // serializing every individual cache line.
+      response["cache"]["totalLines"] = totalLines;
 
-            return jsonResponse(
-                400,
-                std::move(response)
-            );
-        }
-        catch (const std::invalid_argument& error) {
-            return errorResponse(400, error.what());
-        }
-        catch (const std::logic_error& error) {
-            return errorResponse(409, error.what());
-        }
-        catch (const std::exception& error) {
-            return errorResponse(500, error.what());
-        }
-    });
+      response["cache"]["validLines"] = validLines;
 
+      response["cache"]["invalidLines"] = totalLines - validLines;
 
-    // --------------------------------------------------
-    // POST /api/reset
-    // --------------------------------------------------
+      response["cache"]["dirtyLines"] = dirtyLines;
 
-    CROW_ROUTE(app, "/api/reset")
-        .methods(crow::HTTPMethod::Post)
-    ([&simulation, simulationMutex](
-        const crow::request&
-    ) {
-        std::lock_guard<std::mutex> lock(
-            *simulationMutex
-        );
+      return jsonResponse(200, std::move(response));
 
-        try {
-            simulation.reset();
+    } catch (const std::exception &error) {
 
-            crow::json::wvalue response;
+      return errorResponse(500, error.what());
+    }
+  });
 
-            response["success"] = true;
-            response["message"] =
-                "Simulation reset successfully.";
+  // --------------------------------------------------
+  // GET /api/cache
+  // --------------------------------------------------
 
-            response["metrics"] =
-                metricsToJson(simulation.getMetrics());
+  CROW_ROUTE(app, "/api/cache")
+  ([&simulation, simulationMutex]() {
+    std::lock_guard<std::mutex> lock(*simulationMutex);
 
-            response["cache"] =
-                cacheToJson(simulation.getCache());
+    try {
+      if (!simulation.isConfigured()) {
+        return errorResponse(409, "Cache has not been configured.");
+      }
 
-            return jsonResponse(
-                200,
-                std::move(response)
-            );
-        }
-        catch (const std::logic_error& error) {
-            return errorResponse(409, error.what());
-        }
-        catch (const std::exception& error) {
-            return errorResponse(500, error.what());
-        }
-    });
+      crow::json::wvalue response;
 
+      response["success"] = true;
 
-    // --------------------------------------------------
-    // GET /api/metrics
-    // --------------------------------------------------
+      response["cache"] = cacheToJson(simulation.getCache());
 
-    CROW_ROUTE(app, "/api/metrics")
-    ([&simulation, simulationMutex]() {
-        std::lock_guard<std::mutex> lock(
-            *simulationMutex
-        );
+      return jsonResponse(200, std::move(response));
+    } catch (const std::exception &error) {
+      return errorResponse(500, error.what());
+    }
+  });
 
-        crow::json::wvalue response;
+  // --------------------------------------------------
+  // GET /api/status
+  // --------------------------------------------------
 
-        response["success"] = true;
+  CROW_ROUTE(app, "/api/status")
+  ([&simulation, simulationMutex]() {
+    std::lock_guard<std::mutex> lock(*simulationMutex);
 
-        response["metrics"] =
-            metricsToJson(simulation.getMetrics());
+    crow::json::wvalue response;
 
-        return jsonResponse(
-            200,
-            std::move(response)
-        );
-    });
+    response["success"] = true;
+    response["configured"] = simulation.isConfigured();
 
+    if (simulation.isConfigured()) {
+      const auto &config = simulation.getConfiguration();
 
-    // --------------------------------------------------
-    // GET /api/cache
-    // --------------------------------------------------
+      response["configuration"]["cacheSize"] = config.cacheSize;
 
-    CROW_ROUTE(app, "/api/cache")
-    ([&simulation, simulationMutex]() {
-        std::lock_guard<std::mutex> lock(
-            *simulationMutex
-        );
+      response["configuration"]["associativity"] = config.associativity;
 
-        try {
-            if (!simulation.isConfigured()) {
-                return errorResponse(
-                    409,
-                    "Cache has not been configured."
-                );
-            }
+      response["configuration"]["blockSize"] = config.blockSize;
 
-            crow::json::wvalue response;
+      response["configuration"]["policy"] = config.policy;
+    }
 
-            response["success"] = true;
-
-            response["cache"] =
-                cacheToJson(simulation.getCache());
-
-            return jsonResponse(
-                200,
-                std::move(response)
-            );
-        }
-        catch (const std::exception& error) {
-            return errorResponse(500, error.what());
-        }
-    });
-
-
-    // --------------------------------------------------
-    // GET /api/status
-    // --------------------------------------------------
-
-    CROW_ROUTE(app, "/api/status")
-    ([&simulation, simulationMutex]() {
-        std::lock_guard<std::mutex> lock(
-            *simulationMutex
-        );
-
-        crow::json::wvalue response;
-
-        response["success"] = true;
-        response["configured"] =
-            simulation.isConfigured();
-
-        if (simulation.isConfigured()) {
-            const auto& config =
-                simulation.getConfiguration();
-
-            response["configuration"]["cacheSize"] =
-                config.cacheSize;
-
-            response["configuration"]["associativity"] =
-                config.associativity;
-
-            response["configuration"]["blockSize"] =
-                config.blockSize;
-
-            response["configuration"]["policy"] =
-                config.policy;
-        }
-
-        return jsonResponse(
-            200,
-            std::move(response)
-        );
-    });
+    return jsonResponse(200, std::move(response));
+  });
 }
-
