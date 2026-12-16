@@ -447,6 +447,9 @@ Project Philosophy
 CacheScope is designed around modularity, separation of responsibilities, and extensibility.
 
 The backend uses object-oriented design principles, including GRASP responsibility assignment and polymorphism, to keep cache operations independent of individual replacement algorithms.
+Backend Build command:  cmake --build build --target cachescope_backend --parallel 2
+Backend Run command:  ./build/backend/cachescope_backend
+Server is found at http://localhost:18080
 
 The frontend focuses on presenting simulation results in an understandable and interactive manner.
 

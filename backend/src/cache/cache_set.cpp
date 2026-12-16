@@ -122,10 +122,15 @@ const std::vector<CacheLine>& CacheSet::getLines() const {
 
 void CacheSet::reset() {
     // Preserve associativity while recreating invalid cache lines.
-    const size_t associativity = lines_.size();
+    /*const size_t associativity = lines_.size();
 
     lines_.clear();
-    lines_.resize(associativity);
+    lines_.resize(associativity);*/
+    
+    // Restore every cache line to its default invalid state.
+    for (CacheLine& line : lines_) {
+        line.invalidate();
+    }
 }
 
 
