@@ -1,13 +1,41 @@
-cmake_minimum_required(VERSION 3.20)
 
-project(CacheScope)
-
-set(CMAKE_CXX_STANDARD 20)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-
-add_executable(
-    cachescope
+add_executable(cachescope_backend
 
     src/main.cpp
-    src/hash/hash_set.cpp
+
+    # API
+    src/api/routes.cpp
+
+    # Controllers
+    src/application/configuration_controller.cpp
+    src/application/address_processing_controller.cpp
+    src/application/cache_resolution_controller.cpp
+
+    # Cache
+    src/cache/cache.cpp
+    src/cache/cache_set.cpp
+
+    # Simulation
+    src/simulation/simulation_manager.cpp
+    src/simulation/metrics_manager.cpp
+
+    # Utilities
+    src/utils/trace_parser.cpp
 )
+
+target_include_directories(cachescope_backend
+    PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
+)
+
+target_link_libraries(cachescope_backend
+    PRIVATE
+        Crow::Crow
+        Threads::Threads
+)
+
+target_compile_features(cachescope_backend
+    PRIVATE
+        cxx_std_17
+)
+
