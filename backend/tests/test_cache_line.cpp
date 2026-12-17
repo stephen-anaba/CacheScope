@@ -1,6 +1,5 @@
 // test_cache_line.cpp
 
-
 #include <catch2/catch_test_macros.hpp>
 
 #include "cache/cache_line.h"

@@ -257,3 +257,13 @@ Additional failures included invalid YAML syntax, unsupported permission declara
 * Implement Podman containerization (`Dockerfile`, Compose configuration, `.dockerignore`, `0.0.0.0:18080` binding, non-root runtime user, and health check).
 * Finalize the frontend API contract.
 
+### AddressMapper Tests
+| Item                                  | Status   |
+| :---                                  | :---     |
+| AddressMapper implementation reviewed | Complete |
+| Addressmapper test cases created      | Proposed |
+| CMake test registration               | Proposed |
+| Compilation                           | Complete |
+| AddressMapper tests                   | Complete |
+| Full regression suite                 | Complete |
+
