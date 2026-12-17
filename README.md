@@ -291,6 +291,10 @@ Project Structure
 ```text
 cache-scope/
 │
+├── CMakeLists.txt
+|
+├── build/
+|
 ├── frontend/
 │   └── src/
 │       ├── components/
@@ -321,7 +325,12 @@ cache-scope/
 │       ├── api/
 |       |   ├── routes.hc
 │       │   └── routes.cpp
+|       |--- CMakeLists.txt
 │       │
+|       └── tests/
+|       |   ├── CMakeLists.txt
+|       |   ├── test_cache_line.cpp
+|       |
 │       ├── application/
 │       │   ├── configuration_controller.h
 │       │   ├── configuration_controller.cpp
