@@ -1,3 +1,4 @@
+# Preserves Crow configuration and adds Catch2 v3.16
 
 cmake_minimum_required(VERSION 3.20)
 
@@ -7,12 +8,15 @@ project(CacheScope
     LANGUAGES CXX
 )
 
-# Use modern C++.
+# --------------------------------------------------
+# C++ CONFIGURATION
+# --------------------------------------------------
+
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-# Enable compiler warnings.
+# Enable useful compiler warnings.
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
     add_compile_options(
         -Wall
@@ -24,7 +28,13 @@ endif()
 # Required threading support.
 find_package(Threads REQUIRED)
 
-# Download and configure Crow 1.3.5.
+# Enable CTest and expose BUILD_TESTING.
+include(CTest)
+
+# --------------------------------------------------
+# CROW DEPENDENCY
+# --------------------------------------------------
+
 include(FetchContent)
 
 set(CROW_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
@@ -40,6 +50,36 @@ FetchContent_Declare(
 
 FetchContent_MakeAvailable(Crow)
 
-# Build the backend.
+# --------------------------------------------------
+# CATCH2 TEST FRAMEWORK
+# --------------------------------------------------
+
+if(BUILD_TESTING)
+
+    # Catch2's own tests are not required by CacheScope.
+    set(CATCH_BUILD_TESTING OFF CACHE BOOL "" FORCE)
+
+    FetchContent_Declare(
+        Catch2
+        GIT_REPOSITORY https://github.com/catchorg/Catch2.git
+        GIT_TAG v3.16.1
+        GIT_SHALLOW TRUE
+    )
+
+    FetchContent_MakeAvailable(Catch2)
+
+    # Make Catch2's CMake helper functions available.
+    list(APPEND CMAKE_MODULE_PATH
+        ${catch2_SOURCE_DIR}/extras
+    )
+
+    include(Catch)
+
+endif()
+
+# --------------------------------------------------
+# CACHESCOPE BACKEND
+# --------------------------------------------------
+
 add_subdirectory(backend)
 
