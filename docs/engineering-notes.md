@@ -267,3 +267,126 @@ Additional failures included invalid YAML syntax, unsupported permission declara
 | AddressMapper tests                   | Complete |
 | Full regression suite                 | Complete |
 
+# Priority 3: `CacheSet`
+
+**Status:** Implementation reviewed; tests prepared; verification pending.
+
+## Implementation Reviewed
+
+**Reviewed files:**
+* `backend/src/cache/cache_set.h`
+* `backend/src/cache/cache_set.cpp`
+* `backend/src/cache/cache_line.h`
+* `backend/src/cache/replacement_policy.h`
+* `backend/src/cache/lru_policy.h`
+* `backend/src/cache/fifo_policy.h`
+* `backend/src/cache/random_policy.h`
+
+> No production-code changes were required during the initial review.
+
+## Planned Test Coverage
+
+- [ ] `CacheSet` initialization and associativity
+- [ ] Rejection of zero associativity
+- [ ] Rejection of null replacement policies
+- [ ] Insertion into invalid cache lines
+- [ ] Cache hits and duplicate prevention
+- [ ] Cache misses
+- [ ] Read and write operations
+- [ ] Dirty-state management
+- [ ] FIFO eviction
+- [ ] Evicted tag reporting
+- [ ] Dirty and clean eviction reporting
+- [ ] LRU replacement integration
+- [ ] Random replacement integration
+- [ ] `CacheSet` reset
+- [ ] Insertion after reset
+
+## Architectural Observations
+
+1. `CacheSet` delegates victim selection to `ReplacementPolicy`.
+2. `CacheLine` owns replacement timestamps and dirty state.
+3. FIFO uses insertion timestamps, while LRU uses last-access timestamps.
+4. `RandomPolicy` maintains internal generator state.
+5. `CacheSet::reset()` invalidates lines but does not reset replacement-policy internal state.
+
+> [!NOTE]
+> The fifth observation is not currently considered a defect because the existing LRU and FIFO policies are stateless. The implications for `RandomPolicy` should be reviewed when replacement-policy testing is completed.
+
+## Build Workflow
+
+* The existing `scripts/dev.sh` remains the primary backend development launcher.
+* It uses the existing `build/` directory and preserves its configured CMake generator.
+* Automated tests use the separate `build-ninja/` directory.
+* This separation avoids CMake generator conflicts and preserves existing build artifacts.
+
+## Verification
+
+**Pending execution:**
+- [ ] `CacheSet` targeted tests
+- [ ] Complete Catch2 regression suite
+- [ ] Backend startup through `scripts/dev.sh`
+
+## Files Added or Modified
+
+* `backend/tests/test_cache_set.cpp` — proposed.
+* `backend/tests/CMakeLists.txt` — updated to register `CacheSet` tests.
+
+> No production implementation changes are currently proposed.
+
+# DEC-002: Separate Development and Automated Testing Workflows
+
+**Status:** Accepted
+
+## Context
+
+CacheScope uses an existing development launcher, `scripts/dev.sh`, which configures, builds, and starts the backend using the project's existing `build/` directory.
+
+The project also uses Ninja for automated testing.
+
+> [!IMPORTANT]
+> CMake does not allow multiple generators to share the same configured build directory.
+
+## Decision
+
+Maintain separate build workflows for local development and automated testing.
+
+### Development Workflow
+
+```bash
+./scripts/dev.sh
+```
+
+This continues using the existing `build/` directory and its configured generator.
+
+### Automated Testing Workflow
+
+```bash
+cmake -S . -B build-ninja -G Ninja -DBUILD_TESTING=ON
+cmake --build build-ninja --parallel 2
+ctest --test-dir build-ninja --output-on-failure
+```
+
+## Rationale
+
+* Preserve the existing development workflow.
+* Avoid disrupting the working backend launcher.
+* Prevent CMake generator conflicts.
+* Keep automated testing reproducible.
+* Support future containerized builds using Ninja.
+
+## Consequences
+
+* Development and testing builds maintain separate compiled artifacts.
+* Developers must use the correct build directory for each workflow (`build/` vs. `build-ninja/`).
+* Neither workflow should unnecessarily reconfigure the other's build directory.
+
+## CacheSet Test Discovery — CMake Registration Issue
+
+* **Issue:** `CacheSet` tests were not discovered by Catch2.
+* **Root cause:** `test_cache_set.cpp` existed in `backend/tests/`, but was omitted from the `cachescope_tests` executable in `backend/tests/CMakeLists.txt`.
+* **Fix:** Added the `CacheSet` test source to the executable configuration.
+* **Additional observation:** The tests directory already contains source files for `Cache`, replacement policies, `MetricsManager`, `SimulationManager`, `TraceParser`, and `HashSet`.
+* **Verification:** Pending recompilation and targeted test execution.
+* **Production changes:** None.
+

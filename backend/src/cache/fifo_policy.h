@@ -1,8 +1,6 @@
 
 #pragma once
-
 #include "replacement_policy.h"
-
 #include <stdexcept>
 
 class FIFOPolicy : public ReplacementPolicy {
