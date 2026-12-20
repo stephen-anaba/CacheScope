@@ -5,15 +5,19 @@
 #
 # This script:
 # 1. Locates the CacheScope project root.
-# 2. Configures CMake.
+# 2. Configures CMake using Ninja.
 # 3. Compiles the backend.
-# 4. Launches the backend.
+# 4. Verifies the backend executable.
+# 5. Launches the backend.
 #
 # Usage:
 #   ./scripts/dev.sh
 #
-# The script uses the existing build directory and CMake
-# generator whenever one has already been configured.
+# Build directory:
+#   build-ninja/
+#
+# Build generator:
+#   Ninja
 
 set -Eeuo pipefail
 
@@ -21,16 +25,15 @@ set -Eeuo pipefail
 # PROJECT CONFIGURATION
 # --------------------------------------------------
 
-# Resolve the project root independently of the current
-# working directory.
+# Resolve the project root independently of the
+# current working directory.
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-BUILD_DIR="${PROJECT_ROOT}/build"
+BUILD_DIR="${PROJECT_ROOT}/build-ninja"
 
 EXECUTABLE="${BUILD_DIR}/backend/cachescope_backend"
 
-# Limit parallel compilation to two jobs, matching the
-# existing development workflow.
+# Limit parallel compilation to two jobs.
 BUILD_JOBS=2
 
 # --------------------------------------------------
@@ -66,9 +69,11 @@ trap handle_error ERR
 
 print_header
 
-print_step "Configuring CacheScope with CMake..."
+print_step "Configuring CacheScope with CMake and Ninja..."
 
-cmake -S "${PROJECT_ROOT}" -B "${BUILD_DIR}"
+cmake -S "${PROJECT_ROOT}" \
+      -B "${BUILD_DIR}" \
+      -G Ninja
 
 # --------------------------------------------------
 # STEP 2: BUILD BACKEND
@@ -97,6 +102,8 @@ fi
 print_step "Starting CacheScope backend..."
 
 echo "Application: CacheScope"
+echo "Build:       build-ninja"
+echo "Generator:   Ninja"
 echo "Address:     http://localhost:18080"
 echo "Health:      http://localhost:18080/api/health"
 echo
@@ -104,7 +111,6 @@ echo "Press Ctrl+C to stop the server."
 echo
 
 # Replace the shell process with the backend.
-# This allows Ctrl+C and termination signals to reach
-# the backend directly.
+# This allows termination signals to reach the backend.
 exec "${EXECUTABLE}"
 

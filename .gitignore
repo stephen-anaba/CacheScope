@@ -20,5 +20,9 @@ out/
 .env.local
 *.log
 .DS_Store
-
+build/
 build-ninja/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+compile_commands.json
