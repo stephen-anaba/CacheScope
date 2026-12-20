@@ -28,6 +28,7 @@ struct CacheAccessResult {
     uint64_t blockOffset;
 
     size_t way;
+    // uint64_t evictedTag;
 };
 
 class Cache {

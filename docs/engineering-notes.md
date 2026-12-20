@@ -267,3 +267,215 @@ Additional failures included invalid YAML syntax, unsupported permission declara
 | AddressMapper tests                   | Complete |
 | Full regression suite                 | Complete |
 
+# Priority 3: `CacheSet`
+
+**Status:** Implementation reviewed; tests prepared; verification pending.
+
+## Implementation Reviewed
+
+**Reviewed files:**
+* `backend/src/cache/cache_set.h`
+* `backend/src/cache/cache_set.cpp`
+* `backend/src/cache/cache_line.h`
+* `backend/src/cache/replacement_policy.h`
+* `backend/src/cache/lru_policy.h`
+* `backend/src/cache/fifo_policy.h`
+* `backend/src/cache/random_policy.h`
+
+> No production-code changes were required during the initial review.
+
+## Planned Test Coverage
+
+- [ ] `CacheSet` initialization and associativity
+- [ ] Rejection of zero associativity
+- [ ] Rejection of null replacement policies
+- [ ] Insertion into invalid cache lines
+- [ ] Cache hits and duplicate prevention
+- [ ] Cache misses
+- [ ] Read and write operations
+- [ ] Dirty-state management
+- [ ] FIFO eviction
+- [ ] Evicted tag reporting
+- [ ] Dirty and clean eviction reporting
+- [ ] LRU replacement integration
+- [ ] Random replacement integration
+- [ ] `CacheSet` reset
+- [ ] Insertion after reset
+
+## Architectural Observations
+
+1. `CacheSet` delegates victim selection to `ReplacementPolicy`.
+2. `CacheLine` owns replacement timestamps and dirty state.
+3. FIFO uses insertion timestamps, while LRU uses last-access timestamps.
+4. `RandomPolicy` maintains internal generator state.
+5. `CacheSet::reset()` invalidates lines but does not reset replacement-policy internal state.
+
+> [!NOTE]
+> The fifth observation is not currently considered a defect because the existing LRU and FIFO policies are stateless. The implications for `RandomPolicy` should be reviewed when replacement-policy testing is completed.
+
+## Build Workflow
+
+* The existing `scripts/dev.sh` remains the primary backend development launcher.
+* It uses the existing `build/` directory and preserves its configured CMake generator.
+* Automated tests use the separate `build-ninja/` directory.
+* This separation avoids CMake generator conflicts and preserves existing build artifacts.
+
+## Verification
+
+**Pending execution:**
+- [ ] `CacheSet` targeted tests
+- [ ] Complete Catch2 regression suite
+- [ ] Backend startup through `scripts/dev.sh`
+
+## Files Added or Modified
+
+* `backend/tests/test_cache_set.cpp` — proposed.
+* `backend/tests/CMakeLists.txt` — updated to register `CacheSet` tests.
+
+> No production implementation changes are currently proposed.
+
+# DEC-002: Separate Development and Automated Testing Workflows
+
+**Status:** Accepted
+
+## Context
+
+CacheScope uses an existing development launcher, `scripts/dev.sh`, which configures, builds, and starts the backend using the project's existing `build/` directory.
+
+The project also uses Ninja for automated testing.
+
+> [!IMPORTANT]
+> CMake does not allow multiple generators to share the same configured build directory.
+
+## Decision
+
+Maintain separate build workflows for local development and automated testing.
+
+### Development Workflow
+
+```bash
+./scripts/dev.sh
+```
+
+This continues using the existing `build/` directory and its configured generator.
+
+### Automated Testing Workflow
+
+```bash
+cmake -S . -B build-ninja -G Ninja -DBUILD_TESTING=ON
+cmake --build build-ninja --parallel 2
+ctest --test-dir build-ninja --output-on-failure
+```
+
+## Rationale
+
+* Preserve the existing development workflow.
+* Avoid disrupting the working backend launcher.
+* Prevent CMake generator conflicts.
+* Keep automated testing reproducible.
+* Support future containerized builds using Ninja.
+
+## Consequences
+
+* Development and testing builds maintain separate compiled artifacts.
+* Developers must use the correct build directory for each workflow (`build/` vs. `build-ninja/`).
+* Neither workflow should unnecessarily reconfigure the other's build directory.
+
+## CacheSet Test Discovery — CMake Registration Issue
+
+* **Issue:** `CacheSet` tests were not discovered by Catch2.
+* **Root cause:** `test_cache_set.cpp` existed in `backend/tests/`, but was omitted from the `cachescope_tests` executable in `backend/tests/CMakeLists.txt`.
+* **Fix:** Added the `CacheSet` test source to the executable configuration.
+* **Additional observation:** The tests directory already contains source files for `Cache`, replacement policies, `MetricsManager`, `SimulationManager`, `TraceParser`, and `HashSet`.
+* **Verification:** Pending recompilation and targeted test execution.
+* **Production changes:** None.
+
+# Cache Integration and Reset Verification
+
+## Overview
+
+Completed the cache integration testing milestone for **CacheScope**, a configurable CPU cache simulator implemented in C++17.
+
+The objective was to verify that the individual cache components work correctly together through the main `Cache` interface.
+
+## Replacement Policy Integration
+
+Verified the integration of all three replacement policies:
+
+* **FIFO (First-In, First-Out):** Evicts the cache line with the oldest insertion timestamp.
+* **LRU (Least Recently Used):** Evicts the cache line with the oldest last-access timestamp.
+* **Random:** Selects a replacement victim using a uniformly distributed random index.
+
+FIFO and LRU replacement metadata is maintained directly within `CacheLine`, keeping the replacement policy implementations stateless.
+
+Integration tests verify the resulting cache contents rather than relying unnecessarily on fixed cache-way positions.
+
+## Cache Access and Eviction
+
+Verified the following behaviors:
+
+* Cache hits and misses.
+* Memory read and write operations.
+* Dirty-line marking.
+* Cache-line insertion.
+* Clean cache-line eviction.
+* Dirty cache-line eviction.
+* Independent contents across cache sets.
+* Correct address decomposition and set selection.
+
+The `CacheSet` implementation preserves the evicted line's tag and dirty state before inserting a replacement.
+
+The `CacheAccessResult` reports whether an access resulted in a hit, eviction, or dirty eviction.
+
+## Cache Reset
+
+Verified that `Cache::reset()`:
+
+* Invalidates all cache lines.
+* Clears dirty flags.
+* Resets cache-line tags and replacement metadata.
+* Restarts the logical access timestamp at zero.
+* Preserves the original cache configuration.
+
+Additional tests verify that accesses after reset behave as new cache accesses.
+
+## Testing and Validation
+
+The project uses **Catch2 v3.16.1** and **CTest**.
+
+Validation was performed using:
+
+```bash
+cmake --build build-ninja
+ctest --test-dir build-ninja --output-on-failure
+```
+
+The cache integration tests were also executed directly:
+
+```bash
+./build-ninja/backend/tests/cachescope_tests "[cache]"
+```
+
+**Final test results:**
+
+* **Total CTest tests:** 72
+* **Passed:** 72
+* **Failed:** 0
+* **Cache-related Catch2 test cases:** 35
+* **Catch2 assertions passed:** 170
+
+All existing tests passed.
+
+## Engineering Decisions
+
+* The existing production implementations of `Cache`, `CacheSet`, `CacheLine`, and the replacement policies were retained.
+* The LRU integration test compilation issue was resolved by restoring the existing test helper.
+* FIFO and LRU integration tests were improved to verify actual cache contents rather than assuming specific physical cache-way positions.
+* No unnecessary production-code rewrites were introduced.
+
+## Milestone Status
+
+* **Completed:** Cache integration and reset verification.
+* The current implementation passes all 72 registered CTest tests.
+* Future development can proceed with the existing cache architecture and test suite as the regression baseline.
+
