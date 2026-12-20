@@ -1,6 +1,5 @@
 # CMakeLists.txt
 
-
 # --------------------------------------------------
 # CACHESCOPE AUTOMATED TESTS
 # --------------------------------------------------
@@ -14,6 +13,7 @@ add_executable(cachescope_tests
     test_cache_set.cpp
     test_cache.cpp
     test_replacement_policies.cpp
+    test_trace_parser.cpp
 
     # Simulation tests
     test_metrics_manager.cpp
