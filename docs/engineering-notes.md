@@ -390,3 +390,92 @@ ctest --test-dir build-ninja --output-on-failure
 * **Verification:** Pending recompilation and targeted test execution.
 * **Production changes:** None.
 
+# Cache Integration and Reset Verification
+
+## Overview
+
+Completed the cache integration testing milestone for **CacheScope**, a configurable CPU cache simulator implemented in C++17.
+
+The objective was to verify that the individual cache components work correctly together through the main `Cache` interface.
+
+## Replacement Policy Integration
+
+Verified the integration of all three replacement policies:
+
+* **FIFO (First-In, First-Out):** Evicts the cache line with the oldest insertion timestamp.
+* **LRU (Least Recently Used):** Evicts the cache line with the oldest last-access timestamp.
+* **Random:** Selects a replacement victim using a uniformly distributed random index.
+
+FIFO and LRU replacement metadata is maintained directly within `CacheLine`, keeping the replacement policy implementations stateless.
+
+Integration tests verify the resulting cache contents rather than relying unnecessarily on fixed cache-way positions.
+
+## Cache Access and Eviction
+
+Verified the following behaviors:
+
+* Cache hits and misses.
+* Memory read and write operations.
+* Dirty-line marking.
+* Cache-line insertion.
+* Clean cache-line eviction.
+* Dirty cache-line eviction.
+* Independent contents across cache sets.
+* Correct address decomposition and set selection.
+
+The `CacheSet` implementation preserves the evicted line's tag and dirty state before inserting a replacement.
+
+The `CacheAccessResult` reports whether an access resulted in a hit, eviction, or dirty eviction.
+
+## Cache Reset
+
+Verified that `Cache::reset()`:
+
+* Invalidates all cache lines.
+* Clears dirty flags.
+* Resets cache-line tags and replacement metadata.
+* Restarts the logical access timestamp at zero.
+* Preserves the original cache configuration.
+
+Additional tests verify that accesses after reset behave as new cache accesses.
+
+## Testing and Validation
+
+The project uses **Catch2 v3.16.1** and **CTest**.
+
+Validation was performed using:
+
+```bash
+cmake --build build-ninja
+ctest --test-dir build-ninja --output-on-failure
+```
+
+The cache integration tests were also executed directly:
+
+```bash
+./build-ninja/backend/tests/cachescope_tests "[cache]"
+```
+
+**Final test results:**
+
+* **Total CTest tests:** 72
+* **Passed:** 72
+* **Failed:** 0
+* **Cache-related Catch2 test cases:** 35
+* **Catch2 assertions passed:** 170
+
+All existing tests passed.
+
+## Engineering Decisions
+
+* The existing production implementations of `Cache`, `CacheSet`, `CacheLine`, and the replacement policies were retained.
+* The LRU integration test compilation issue was resolved by restoring the existing test helper.
+* FIFO and LRU integration tests were improved to verify actual cache contents rather than assuming specific physical cache-way positions.
+* No unnecessary production-code rewrites were introduced.
+
+## Milestone Status
+
+* **Completed:** Cache integration and reset verification.
+* The current implementation passes all 72 registered CTest tests.
+* Future development can proceed with the existing cache architecture and test suite as the regression baseline.
+
