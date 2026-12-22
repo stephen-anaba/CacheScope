@@ -625,3 +625,180 @@ TEST_CASE(
     REQUIRE(after.dirtyEvictions == before.dirtyEvictions);
 }
 
+
+ // ==================================================
+ // WORKING-SET TRACKER INTEGRATION
+ // ==================================================
+
+TEST_CASE(
+    "SimulationManager records unique memory blocks",
+    "[simulation_manager][working_set]"
+) {
+    SimulationManager simulation =
+        createConfiguredSimulation();
+
+    simulation.submitAddress(
+        "0x1000",
+        MemoryOperation::READ
+    );
+
+    simulation.submitAddress(
+        "0x1008",
+        MemoryOperation::READ
+    );
+
+    simulation.submitAddress(
+        "0x1010",
+        MemoryOperation::READ
+    );
+
+    const auto& statistics =
+        simulation.getWorkingSetStatistics();
+
+    REQUIRE(statistics.totalAccesses == 3);
+    REQUIRE(statistics.uniqueBlocks == 3);
+    REQUIRE(statistics.repeatedAccesses == 0);
+    REQUIRE(statistics.compulsoryMisses == 3);
+}
+
+TEST_CASE(
+    "SimulationManager identifies repeated memory blocks",
+    "[simulation_manager][working_set]"
+) {
+    SimulationManager simulation =
+        createConfiguredSimulation();
+
+    simulation.submitAddress(
+        "0x1000",
+        MemoryOperation::READ
+    );
+
+    simulation.submitAddress(
+        "0x1004",
+        MemoryOperation::READ
+    );
+
+    simulation.submitAddress(
+        "0x1000",
+        MemoryOperation::WRITE
+    );
+
+    const auto& statistics =
+        simulation.getWorkingSetStatistics();
+
+    REQUIRE(statistics.totalAccesses == 3);
+    REQUIRE(statistics.uniqueBlocks == 1);
+    REQUIRE(statistics.repeatedAccesses == 2);
+    REQUIRE(statistics.compulsoryMisses == 1);
+
+    REQUIRE(statistics.compulsoryMissRate == 1.0 / 3.0);
+}
+
+TEST_CASE(
+    "SimulationManager tracks working set during trace execution",
+    "[simulation_manager][working_set][trace]"
+) {
+    SimulationManager simulation =
+        createConfiguredSimulation();
+
+    const std::vector<MemoryTraceEntry> entries = {
+        {0x1000, MemoryOperation::READ},
+        {0x1004, MemoryOperation::READ},
+        {0x1008, MemoryOperation::WRITE},
+        {0x1000, MemoryOperation::READ}
+    };
+
+    const auto results = simulation.executeTrace(entries);
+
+    REQUIRE(results.size() == 4);
+
+    const auto& statistics =
+        simulation.getWorkingSetStatistics();
+
+    REQUIRE(statistics.totalAccesses == 4);
+    REQUIRE(statistics.uniqueBlocks == 2);
+    REQUIRE(statistics.repeatedAccesses == 2);
+    REQUIRE(statistics.compulsoryMisses == 2);
+
+    REQUIRE(statistics.compulsoryMissRate == 0.5);
+}
+
+TEST_CASE(
+    "SimulationManager resets working-set statistics",
+    "[simulation_manager][working_set][reset]"
+) {
+    SimulationManager simulation =
+        createConfiguredSimulation();
+
+    simulation.executeTrace(createBasicTrace());
+
+    REQUIRE(
+        simulation.getWorkingSetStatistics().totalAccesses == 4
+    );
+
+    simulation.reset();
+
+    const auto& statistics =
+        simulation.getWorkingSetStatistics();
+
+    REQUIRE(statistics.totalAccesses == 0);
+    REQUIRE(statistics.uniqueBlocks == 0);
+    REQUIRE(statistics.repeatedAccesses == 0);
+    REQUIRE(statistics.compulsoryMisses == 0);
+    REQUIRE(statistics.compulsoryMissRate == 0.0);
+}
+
+TEST_CASE(
+    "SimulationManager resets working-set state after reconfiguration",
+    "[simulation_manager][working_set][configuration]"
+) {
+    SimulationManager simulation =
+        createConfiguredSimulation();
+
+    simulation.submitAddress(
+        "0x1000",
+        MemoryOperation::READ
+    );
+
+    REQUIRE(
+        simulation.getWorkingSetStatistics().uniqueBlocks == 1
+    );
+
+    simulation.configure(128, 2, 16, "LRU");
+
+    const auto& statistics =
+        simulation.getWorkingSetStatistics();
+
+    REQUIRE(statistics.totalAccesses == 0);
+    REQUIRE(statistics.uniqueBlocks == 0);
+    REQUIRE(statistics.repeatedAccesses == 0);
+}
+
+TEST_CASE(
+    "SimulationManager preserves working-set state after malformed address",
+    "[simulation_manager][working_set][errors]"
+) {
+    SimulationManager simulation =
+        createConfiguredSimulation();
+
+    simulation.submitAddress(
+        "0x1000",
+        MemoryOperation::READ
+    );
+
+    REQUIRE_THROWS_AS(
+        simulation.submitAddress(
+            "INVALID",
+            MemoryOperation::READ
+        ),
+        std::invalid_argument
+    );
+
+    const auto& statistics =
+        simulation.getWorkingSetStatistics();
+
+    REQUIRE(statistics.totalAccesses == 1);
+    REQUIRE(statistics.uniqueBlocks == 1);
+    REQUIRE(statistics.repeatedAccesses == 0);
+}
+

@@ -16,8 +16,7 @@ void SimulationManager::configure(
     uint64_t blockSize,
     const std::string& policy
 ) {
-    // Construct the new cache before replacing the existing one.
-    // This preserves the previous cache if configuration fails.
+    // Construct the new cache first.
     auto newCache =
         configurationController_.configureCache(
             cacheSize,
@@ -26,10 +25,18 @@ void SimulationManager::configure(
             policy
         );
 
-    // Replace the active cache.
+    // Construct a tracker using the new cache block size.
+    // Both objects must be successfully constructed before
+    // replacing the existing simulation state.
+    auto newWorkingSetTracker =
+        std::make_unique<WorkingSetTracker>(blockSize);
+
+    // Commit the new configuration.
     cache_ = std::move(newCache);
 
-    // Save the configuration for future resets.
+    workingSetTracker_ =
+        std::move(newWorkingSetTracker);
+
     configuration_ = {
         cacheSize,
         associativity,
@@ -37,9 +44,10 @@ void SimulationManager::configure(
         policy
     };
 
-    // A newly configured cache starts with fresh metrics.
+    // Reset existing metrics for the new simulation.
     metricsManager_.reset();
 }
+
 
 std::vector<CacheAccessResult> SimulationManager::executeTrace(
      const std::vector<MemoryTraceEntry>& entries
@@ -83,23 +91,29 @@ CacheAccessResult SimulationManager::submitAddress(
     const std::string& hexAddress,
     MemoryOperation operation
 ) {
-    if (!cache_) {
+    if (!cache_ || !workingSetTracker_) {
         throw std::logic_error(
             "Configure the cache before submitting addresses."
         );
     }
 
-    // Parse the hexadecimal address.
+    // Parse the hexadecimal memory address.
     const uint64_t address =
         addressController_.parseAddress(hexAddress);
 
-    // Delegate cache resolution and metric recording.
+    // Resolve the cache access through the existing workflow.
     CacheResolutionController controller(
         *cache_,
         metricsManager_
     );
 
-    return controller.resolve(address, operation);
+    CacheAccessResult result =
+        controller.resolve(address, operation);
+
+    // Record the address only after successful cache resolution.
+    workingSetTracker_->recordAccess(address);
+
+    return result;
 }
 
 // Resets the simulation while preserving its configuration.
@@ -107,17 +121,20 @@ CacheAccessResult SimulationManager::submitAddress(
 //  constructing another cache. This preserves the configured
 //  replacement policy and avoids unnecessary allocation.
 void SimulationManager::reset() {
-    if (!cache_) {
+    if (!cache_ || !workingSetTracker_) {
         throw std::logic_error(
             "Cannot reset an unconfigured cache."
         );
     }
 
-    // Reset cache lines and logical timestamp.
+    // Reset cache contents and replacement metadata.
     cache_->reset();
 
-    // Reset all simulation metrics.
+    // Reset cache-access metrics.
     metricsManager_.reset();
+
+    // Reset unique and repeated memory-block tracking.
+    workingSetTracker_->reset();
 }
 
 // Checks whether the cache has been configured.
@@ -151,5 +168,18 @@ SimulationManager::getConfiguration() const {
     }
 
     return configuration_;
+}
+
+// The statistics accessor
+const WorkingSetStatistics&
+SimulationManager::getWorkingSetStatistics() const {
+
+    if (!workingSetTracker_) {
+        throw std::logic_error(
+            "Working-set tracker is not configured."
+        );
+    }
+
+    return workingSetTracker_->getStatistics();
 }
 
