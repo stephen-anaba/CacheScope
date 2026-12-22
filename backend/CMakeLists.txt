@@ -68,6 +68,30 @@ target_compile_features(cachescope_backend
         cxx_std_17
 )
 
+# ------------------------------------------------
+# CMAKE INTEGRATION OF HASHSET
+# -------------------------------------------------
+#add_library(cachescope_core STATIC
+
+    # Controllers
+    #src/application/configuration_controller.cpp
+    #src/application/address_processing_controller.cpp
+    #src/application/cache_resolution_controller.cpp
+
+    # Cache domain
+    #src/cache/cache.cpp
+    #src/cache/cache_set.cpp
+
+    # Data structures
+    #src/data_structures/hash_set.cpp
+
+    # Simulation
+    #src/simulation/simulation_manager.cpp
+    #src/simulation/metrics_manager.cpp
+
+    # Trace parsing
+    #src/utils/trace_parser.cpp
+    #)
 
 # --------------------------------------------------
 # AUTOMATED TESTS

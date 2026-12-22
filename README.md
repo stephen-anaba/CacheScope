@@ -430,6 +430,11 @@ CacheScope/
 │   │   │   ├── fifo_policy.h
 │   │   │   └── random_policy.h
 │   │   │
+│   │   ├── data_structures/
+│   │   │   ├── hash_set.h
+│   │   │   ├── hash_set.cpp
+│   │   │   └── hash_entry.h
+|   |   |
 │   │   ├── hash/
 │   │   │   ├── hash_set.h
 │   │   │   └── hash_set.cpp

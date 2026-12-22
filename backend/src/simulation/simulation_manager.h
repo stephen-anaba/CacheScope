@@ -11,6 +11,7 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <vector>
 
 // Stores the configuration used to initialize the cache.
 struct SimulationConfiguration {
