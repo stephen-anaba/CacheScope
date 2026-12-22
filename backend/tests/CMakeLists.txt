@@ -15,18 +15,21 @@ add_executable(cachescope_tests
     test_cache.cpp
     test_replacement_policies.cpp
 
+    # Data structures
+    test_hash_set.cpp
+
     # Simulation tests
     test_metrics_manager.cpp
     test_simulation_manager.cpp
 
-    # Utilities and data structures
+    # Trace parsing
     test_trace_parser.cpp
-    test_hash_set.cpp
 
+    # Utilities and data structures
+    test_hash_set.cpp
 )
 
 # Link production logic and Catch2's provided main().
-# Catch2 remains a test-only dependency.
 target_link_libraries(cachescope_tests
     PRIVATE
         cachescope_core
