@@ -23,6 +23,7 @@ add_library(cachescope_core STATIC
     # Simulation
     src/simulation/simulation_manager.cpp
     src/simulation/metrics_manager.cpp
+    src/simulation/working_set_tracker.cpp
 
     # Trace parsing
     src/utils/trace_parser.cpp

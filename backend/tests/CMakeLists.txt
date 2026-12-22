@@ -21,6 +21,7 @@ add_executable(cachescope_tests
     # Simulation tests
     test_metrics_manager.cpp
     test_simulation_manager.cpp
+    test_working_set_tracker.cpp
 
     # Trace parsing
     test_trace_parser.cpp
