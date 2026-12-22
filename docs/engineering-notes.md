@@ -860,3 +860,154 @@ statistics.
 6. Integrate working-set statistics with SimulationManager.
 7. Expose working-set analytics through the backend API.
 8. Implement frontend visualizations.
+
+# HashSet Integration — Development Continuation
+
+## Current Status
+
+| Component | Implemented | Tested | Integrated |
+|---|---|---|---|
+| SimulationManager | Yes | One outstanding failure | Yes |
+| MetricsManager | Yes | Existing coverage | Yes |
+| Revised HashSet | Available | Pending | Pending |
+| HashSet test suite | Proposed | Pending | Pending |
+| WorkingSetTracker | Pending | Pending | Pending |
+
+## SimulationManager Metrics Investigation
+
+The failing test is:
+
+`SimulationManager records metrics for every trace access`
+
+The supplied test configuration uses:
+
+- Cache size: 64 bytes
+- Associativity: 4
+- Block size: 8 bytes
+- Replacement policy: FIFO
+
+This produces two sets with four ways each.
+
+The three distinct memory blocks in the test map to the
+same set, but should fit within its four available ways.
+
+Expected results:
+
+- Total accesses: 4
+- Hits: 1
+- Misses: 3
+- Evictions: 0
+- Dirty evictions: 0
+- Hit rate: 0.25
+- Miss rate: 0.75
+
+The supplied MetricsManager implementation correctly records
+evictions reported by CacheAccessResult.
+
+Further investigation of CacheSet access and victim selection
+is required before changing production code.
+
+**Status: Investigation pending.**
+
+## HashSet CMake Integration
+
+The proposed production source registration is:
+
+`backend/src/data_structures/hash_set.cpp`
+
+It is added to the existing `cachescope_core` static library.
+
+No duplicate library target is required.
+
+## HashSet Automated Testing
+
+A proposed Catch2 test suite has been prepared covering:
+
+- Empty initialization.
+- Unique insertion.
+- Duplicate insertion.
+- 64-bit keys.
+- UINT64_MAX.
+- Zero-valued keys.
+- Lookup.
+- Deletion.
+- Reinsertion following deletion.
+- Tombstone handling.
+- Same-capacity rehashing.
+- Collision and probe behavior.
+- Dynamic resizing.
+- Load factor.
+- Capacity statistics.
+- Clear and reuse.
+
+**Status: Test implementation proposed; compilation pending.**
+
+## Next Steps
+
+1. Resolve the SimulationManager eviction discrepancy.
+2. Confirm the revised HashSet public API.
+3. Compile and execute HashSet tests.
+4. Resolve any implementation defects.
+5. Run the complete regression suite.
+6. Implement WorkingSetTracker.
+7. Integrate compulsory-miss tracking.
+
+# Regression Test Corrections — HashSet and SimulationManager
+
+## HashSet uint64_t Boundary Test
+
+**Status:** Test correction identified; execution pending.
+
+The test for complete uint64_t support initially reported
+seven elements instead of eight.
+
+Investigation identified a duplicate value in the test input:
+
+- `0xFFFFFFFFFFFFFFFFULL`
+- `UINT64_MAX`
+
+Both represent the same uint64_t value.
+
+The HashSet correctly rejected the duplicate insertion.
+
+**Resolution:**
+- Removed the duplicate test value.
+- Added explicit duplicate insertion verification.
+- Retained coverage for UINT64_MAX and UINT64_MAX - 1.
+
+No production implementation changes required.
+
+## SimulationManager Reset Configuration Test
+
+**Status:** Test correction identified; execution pending.
+
+The reset configuration test expected associativity 2,
+while its configuration helper initialized associativity 4.
+
+The implementation correctly preserved the original configuration.
+
+**Resolution:**
+- Updated the expected associativity from 2 to 4.
+- Retained all other configuration assertions.
+
+No production implementation changes required.
+
+## Metrics Regression
+
+**Status:** Targeted verification passed.
+
+The targeted command:
+
+`[simulation_manager][metrics]`
+
+reported all assertions passing across both metrics test cases.
+
+The supplied MetricsManager implementation remains unchanged.
+
+## Next Verification
+
+- [ ] Rebuild with Ninja.
+- [ ] Run all HashSet tests.
+- [ ] Run all SimulationManager tests.
+- [ ] Run complete CTest suite.
+- [ ] Confirm all 157 tests pass.

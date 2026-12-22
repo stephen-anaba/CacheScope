@@ -1,1 +1,501 @@
-// test_hash_set.cpp
+// backend/tests/test_hash_set.cpp
+
+#include <catch2/catch_test_macros.hpp>
+
+#include "data_structures/hash_set.h"
+
+#include <cstdint>
+#include <limits>
+#include <vector>
+
+namespace {
+
+constexpr uint64_t MAX_KEY =
+    std::numeric_limits<uint64_t>::max();
+
+HashSet createPopulatedHashSet() {
+    HashSet set;
+
+    set.Add(10);
+    set.Add(20);
+    set.Add(30);
+
+    return set;
+}
+
+} // namespace
+
+// ==================================================
+// 1. INITIALIZATION
+// ==================================================
+
+TEST_CASE(
+    "HashSet initializes empty",
+    "[hash_set][initialization]"
+) {
+    HashSet set;
+
+    REQUIRE(set.IsEmpty());
+    REQUIRE(set.GetSize() == 0);
+    REQUIRE(set.GetTombstoneCount() == 0);
+    REQUIRE(set.GetLoadFactor() == 0.0);
+    REQUIRE(set.GetCapacity() > 0);
+}
+
+// ==================================================
+// 2. INSERTION
+// ==================================================
+
+TEST_CASE(
+    "HashSet inserts a new key",
+    "[hash_set][insertion]"
+) {
+    HashSet set;
+
+    set.Add(100);
+
+    REQUIRE(set.Contains(100));
+    REQUIRE(set.GetSize() == 1);
+    REQUIRE_FALSE(set.IsEmpty());
+}
+
+TEST_CASE(
+    "HashSet prevents duplicate insertion",
+    "[hash_set][insertion]"
+) {
+    HashSet set;
+
+    set.Add(100);
+    set.Add(100);
+    set.Add(100);
+
+    REQUIRE(set.Contains(100));
+    REQUIRE(set.GetSize() == 1);
+}
+
+TEST_CASE(
+    "HashSet supports multiple unique keys",
+    "[hash_set][insertion]"
+) {
+    HashSet set;
+
+    for (uint64_t key = 1; key <= 100; ++key) {
+        set.Add(key);
+    }
+
+    REQUIRE(set.GetSize() == 100);
+
+    for (uint64_t key = 1; key <= 100; ++key) {
+        REQUIRE(set.Contains(key));
+    }
+}
+
+// ==================================================
+// 3. 64-BIT KEY SUPPORT
+// ==================================================
+
+TEST_CASE(
+    "HashSet supports UINT64_MAX",
+    "[hash_set][uint64]"
+) {
+    HashSet set;
+
+    set.Add(MAX_KEY);
+
+    REQUIRE(set.Contains(MAX_KEY));
+    REQUIRE(set.GetSize() == 1);
+}
+
+TEST_CASE(
+    "HashSet supports the complete uint64_t range",
+    "[hash_set][uint64]"
+) {
+    HashSet set;
+
+    const std::vector<uint64_t> keys = {
+        0,
+        1,
+        255,
+        65535,
+        0xFFFFFFFFULL,
+        MAX_KEY - 1,
+        MAX_KEY
+    };
+
+    for (uint64_t key : keys) {
+        REQUIRE(set.Add(key));
+    }
+
+    REQUIRE(set.GetSize() == keys.size());
+
+    for (uint64_t key : keys) {
+        REQUIRE(set.Contains(key));
+    }
+
+    // Duplicate insertion must not increase the size.
+    REQUIRE_FALSE(set.Add(MAX_KEY));
+
+    REQUIRE(set.GetSize() == keys.size());
+}
+
+TEST_CASE(
+    "HashSet supports zero as a valid key",
+    "[hash_set][uint64]"
+) {
+    HashSet set;
+
+    set.Add(0);
+
+    REQUIRE(set.Contains(0));
+    REQUIRE(set.GetSize() == 1);
+}
+
+// ==================================================
+// 4. LOOKUP
+// ==================================================
+
+TEST_CASE(
+    "HashSet identifies existing keys",
+    "[hash_set][lookup]"
+) {
+    HashSet set = createPopulatedHashSet();
+
+    REQUIRE(set.Contains(10));
+    REQUIRE(set.Contains(20));
+    REQUIRE(set.Contains(30));
+}
+
+TEST_CASE(
+    "HashSet rejects nonexistent keys",
+    "[hash_set][lookup]"
+) {
+    HashSet set = createPopulatedHashSet();
+
+    REQUIRE_FALSE(set.Contains(40));
+    REQUIRE_FALSE(set.Contains(999));
+}
+
+// ==================================================
+// 5. DELETION
+// ==================================================
+
+TEST_CASE(
+    "HashSet removes an existing key",
+    "[hash_set][deletion]"
+) {
+    HashSet set = createPopulatedHashSet();
+
+    set.Remove(20);
+
+    REQUIRE_FALSE(set.Contains(20));
+    REQUIRE(set.Contains(10));
+    REQUIRE(set.Contains(30));
+    REQUIRE(set.GetSize() == 2);
+}
+
+TEST_CASE(
+    "HashSet handles deletion of a nonexistent key",
+    "[hash_set][deletion]"
+) {
+    HashSet set = createPopulatedHashSet();
+
+    set.Remove(999);
+
+    REQUIRE(set.GetSize() == 3);
+    REQUIRE(set.Contains(10));
+    REQUIRE(set.Contains(20));
+    REQUIRE(set.Contains(30));
+}
+
+TEST_CASE(
+    "HashSet supports duplicate insertion after deletion",
+    "[hash_set][deletion][regression]"
+) {
+    HashSet set;
+
+    set.Add(100);
+    set.Remove(100);
+
+    REQUIRE_FALSE(set.Contains(100));
+
+    set.Add(100);
+
+    REQUIRE(set.Contains(100));
+    REQUIRE(set.GetSize() == 1);
+}
+
+TEST_CASE(
+    "HashSet supports repeated deletion and insertion",
+    "[hash_set][deletion][regression]"
+) {
+    HashSet set;
+
+    for (int i = 0; i < 100; ++i) {
+        set.Add(42);
+        REQUIRE(set.Contains(42));
+
+        set.Remove(42);
+        REQUIRE_FALSE(set.Contains(42));
+    }
+
+    set.Add(42);
+
+    REQUIRE(set.Contains(42));
+    REQUIRE(set.GetSize() == 1);
+}
+
+// ==================================================
+// 6. TOMBSTONE MANAGEMENT
+// ==================================================
+
+TEST_CASE(
+    "HashSet records tombstones after deletion",
+    "[hash_set][tombstone]"
+) {
+    HashSet set;
+
+    set.Add(10);
+    set.Add(20);
+    set.Add(30);
+
+    set.Remove(20);
+
+    REQUIRE(set.GetSize() == 2);
+    REQUIRE(set.GetTombstoneCount() > 0);
+}
+
+TEST_CASE(
+    "HashSet preserves lookups after deletion",
+    "[hash_set][tombstone]"
+) {
+    HashSet set;
+
+    for (uint64_t key = 1; key <= 50; ++key) {
+        set.Add(key);
+    }
+
+    set.Remove(25);
+
+    REQUIRE_FALSE(set.Contains(25));
+
+    for (uint64_t key = 1; key <= 50; ++key) {
+        if (key != 25) {
+            REQUIRE(set.Contains(key));
+        }
+    }
+}
+
+TEST_CASE(
+    "HashSet rehashes tombstones before the next insertion",
+    "[hash_set][tombstone][rehash]"
+) {
+    HashSet set;
+
+    set.Add(10);
+    set.Add(20);
+    set.Add(30);
+
+    set.Remove(20);
+
+    REQUIRE(set.GetTombstoneCount() > 0);
+
+    const uint64_t previousCapacity = set.GetCapacity();
+
+    set.Add(40);
+
+    REQUIRE(set.Contains(10));
+    REQUIRE(set.Contains(30));
+    REQUIRE(set.Contains(40));
+    REQUIRE_FALSE(set.Contains(20));
+
+    REQUIRE(set.GetSize() == 3);
+    REQUIRE(set.GetTombstoneCount() == 0);
+
+    // A tombstone cleanup should not require capacity growth.
+    REQUIRE(set.GetCapacity() == previousCapacity);
+}
+
+// ==================================================
+// 7. COLLISION AND PROBE BEHAVIOR
+// ==================================================
+
+TEST_CASE(
+    "HashSet preserves keys across large insertion sequences",
+    "[hash_set][collision]"
+) {
+    HashSet set;
+
+    constexpr uint64_t KEY_COUNT = 1000;
+
+    for (uint64_t i = 0; i < KEY_COUNT; ++i) {
+        set.Add(i * 64);
+    }
+
+    REQUIRE(set.GetSize() == KEY_COUNT);
+
+    for (uint64_t i = 0; i < KEY_COUNT; ++i) {
+        REQUIRE(set.Contains(i * 64));
+    }
+
+    REQUIRE(set.GetMaxProbeDistance() > 0);
+}
+
+TEST_CASE(
+    "HashSet maintains lookup chains after multiple deletions",
+    "[hash_set][collision][tombstone]"
+) {
+    HashSet set;
+
+    for (uint64_t i = 0; i < 200; ++i) {
+        set.Add(i);
+    }
+
+    // Remove alternating keys.
+    for (uint64_t i = 0; i < 200; i += 2) {
+        set.Remove(i);
+    }
+
+    // All remaining keys must still be discoverable.
+    for (uint64_t i = 1; i < 200; i += 2) {
+        REQUIRE(set.Contains(i));
+    }
+
+    // Removed keys must not be reported.
+    for (uint64_t i = 0; i < 200; i += 2) {
+        REQUIRE_FALSE(set.Contains(i));
+    }
+
+    REQUIRE(set.GetSize() == 100);
+}
+
+// ==================================================
+// 8. DYNAMIC RESIZING
+// ==================================================
+
+TEST_CASE(
+    "HashSet increases capacity when necessary",
+    "[hash_set][resizing]"
+) {
+    HashSet set;
+
+    const uint64_t initialCapacity = set.GetCapacity();
+
+    for (uint64_t i = 0; i < 1000; ++i) {
+        set.Add(i);
+    }
+
+    REQUIRE(set.GetCapacity() > initialCapacity);
+    REQUIRE(set.GetSize() == 1000);
+
+    for (uint64_t i = 0; i < 1000; ++i) {
+        REQUIRE(set.Contains(i));
+    }
+}
+
+TEST_CASE(
+    "HashSet preserves elements through multiple resizes",
+    "[hash_set][resizing]"
+) {
+    HashSet set;
+
+    constexpr uint64_t KEY_COUNT = 10000;
+
+    for (uint64_t i = 0; i < KEY_COUNT; ++i) {
+        set.Add(i);
+    }
+
+    REQUIRE(set.GetSize() == KEY_COUNT);
+
+    for (uint64_t i = 0; i < KEY_COUNT; ++i) {
+        REQUIRE(set.Contains(i));
+    }
+}
+
+// ==================================================
+// 9. LOAD FACTOR AND STATISTICS
+// ==================================================
+
+TEST_CASE(
+    "HashSet calculates load factor correctly",
+    "[hash_set][statistics]"
+) {
+    HashSet set;
+
+    const double initialLoad = set.GetLoadFactor();
+
+    REQUIRE(initialLoad == 0.0);
+
+    set.Add(10);
+    set.Add(20);
+
+    const double expected =
+        static_cast<double>(set.GetSize()) /
+        static_cast<double>(set.GetCapacity());
+
+    REQUIRE(set.GetLoadFactor() == expected);
+}
+
+TEST_CASE(
+    "HashSet reports consistent capacity and size",
+    "[hash_set][statistics]"
+) {
+    HashSet set;
+
+    for (uint64_t i = 0; i < 100; ++i) {
+        set.Add(i);
+    }
+
+    REQUIRE(set.GetCapacity() >= set.GetSize());
+    REQUIRE(set.GetLoadFactor() > 0.0);
+    REQUIRE(set.GetLoadFactor() <= 1.0);
+}
+
+// ==================================================
+// 10. CLEAR AND REUSE
+// ==================================================
+
+TEST_CASE(
+    "HashSet clears all stored elements",
+    "[hash_set][clear]"
+) {
+    HashSet set = createPopulatedHashSet();
+
+    set.Clear();
+
+    REQUIRE(set.IsEmpty());
+    REQUIRE(set.GetSize() == 0);
+    REQUIRE(set.GetTombstoneCount() == 0);
+    REQUIRE(set.GetLoadFactor() == 0.0);
+}
+
+TEST_CASE(
+    "HashSet can be reused after Clear",
+    "[hash_set][clear]"
+) {
+    HashSet set = createPopulatedHashSet();
+
+    set.Clear();
+
+    set.Add(999);
+
+    REQUIRE(set.GetSize() == 1);
+    REQUIRE(set.Contains(999));
+
+    REQUIRE_FALSE(set.Contains(10));
+    REQUIRE_FALSE(set.Contains(20));
+    REQUIRE_FALSE(set.Contains(30));
+}
+
+TEST_CASE(
+    "HashSet supports clearing an already empty set",
+    "[hash_set][clear]"
+) {
+    HashSet set;
+
+    set.Clear();
+    set.Clear();
+
+    REQUIRE(set.IsEmpty());
+    REQUIRE(set.GetSize() == 0);
+}
+

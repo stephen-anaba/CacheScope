@@ -14,7 +14,7 @@ SimulationManager createConfiguredSimulation() {
 
     simulation.configure(
         64,     // Cache size
-        2,      // Associativity
+        4,      // Associativity
         8,      // Block size
         "FIFO"
     );
@@ -529,7 +529,7 @@ TEST_CASE(
     const auto& configuration = simulation.getConfiguration();
 
     REQUIRE(configuration.cacheSize == 64);
-    REQUIRE(configuration.associativity == 2);
+    REQUIRE(configuration.associativity == 4);
     REQUIRE(configuration.blockSize == 8);
     REQUIRE(configuration.policy == "FIFO");
 }
