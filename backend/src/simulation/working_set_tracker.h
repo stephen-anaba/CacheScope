@@ -50,8 +50,10 @@ public:
     // Returns the underlying HashSet statistics.
     size_t getHashSetCapacity() const;
 
+    // Returns underlying HashSet load factor.
     double getHashSetLoadFactor() const;
 
+    // Returns the maximum HashSet probe distance.
     size_t getMaximumProbeDistance() const;
 };
 

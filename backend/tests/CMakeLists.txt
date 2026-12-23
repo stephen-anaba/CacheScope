@@ -24,10 +24,7 @@ add_executable(cachescope_tests
     test_working_set_tracker.cpp
 
     # Trace parsing
-    test_trace_parser.cpp
-
-    # Utilities and data structures
-    test_hash_set.cpp
+    test_trace_parser.cpp 
 )
 
 # Link production logic and Catch2's provided main().

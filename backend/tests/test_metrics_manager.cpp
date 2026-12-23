@@ -134,7 +134,6 @@ TEST_CASE(
     REQUIRE(std::abs(metrics.missRate - (2.0 / 3.0)) < 1e-12);
 }
 
-
 // ==================================================
 // 3. EVICTION METRICS
 // ==================================================
@@ -269,4 +268,3 @@ TEST_CASE(
     REQUIRE(metrics.hitRate == 1.0);
     REQUIRE(metrics.missRate == 0.0);
 }
-
