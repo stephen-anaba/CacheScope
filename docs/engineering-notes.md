@@ -479,3 +479,535 @@ All existing tests passed.
 * The current implementation passes all 72 registered CTest tests.
 * Future development can proceed with the existing cache architecture and test suite as the regression baseline.
 
+# Trace-driven simulation integration
+
+**Objective:** Establish comprehensive automated test coverage for trace-driven cache simulation.
+
+## Architecture reviewed
+- `TraceParser` independently parses and validates memory traces.
+- `SimulationManager` orchestrates sequential trace execution.
+- `CacheResolutionController` handles individual cache accesses and metrics recording.
+- `MetricsManager` maintains simulation statistics.
+- API `/api/trace` validates complete trace input before execution.
+
+## Implementation
+- Added `SimulationManager` test coverage.
+- Added `MetricsManager` test coverage.
+- Removed duplicate `TraceParser` test registration from CMake.
+- Preserved the existing production architecture.
+- Deferred the `Simulator` abstraction because existing components already provide the required responsibilities.
+
+## Status
+- **Verification:** Pending Ninja build and complete CTest execution.
+- **Next milestone:** Verify trace-driven simulation, resolve any test failures, and confirm API integration and simulation-state consistency.
+
+## 1. Cache Architecture
+
+Completed the core cache simulation architecture using C++17.
+
+**Implemented:**
+- `CacheLine` and `CacheSet`.
+- `AddressMapper` for memory-address decomposition.
+- `Cache` for cache-access orchestration.
+- Abstract `ReplacementPolicy` interface.
+- LRU, FIFO, and Random replacement algorithms.
+- Seedable random-number generation for reproducible simulations.
+- Cache reset and timestamp management.
+- Dirty cache-line tracking.
+- Clean and dirty eviction reporting.
+
+## 2. Custom Data Structures
+
+Implemented a custom Robin Hood `HashSet` using open addressing.
+
+**Features:**
+- Robin Hood hashing for balanced probe lengths.
+- 64-bit hashing using `std::hash`.
+- 7-bit fingerprint optimization.
+- Dynamic resizing and rehashing.
+- Tombstone-based deletion.
+- `Add`, `Remove`, `Contains`, `Clear`, and `Display` operations.
+- Separate header and implementation files.
+- Automated tests cover the `HashSet`'s supported operations.
+
+**Planned integration:** Introduce `WorkingSetTracker` to use the `HashSet` for tracking unique memory blocks during simulation.
+
+## 3. Trace Processing
+
+Implemented `TraceParser` to convert memory-trace input into validated memory operations.
+
+**Supported functionality:**
+- Hexadecimal memory-address parsing.
+- Read and write operations.
+- Blank-line and comment handling.
+- Invalid operation detection.
+- Invalid hexadecimal address detection.
+- 64-bit address-range validation.
+- Line-specific parsing errors.
+- `TraceParser` has dedicated automated tests.
+
+## 4. Simulation and Metrics
+
+Implemented the simulation and metrics components.
+
+**Responsibilities:**
+- `SimulationManager` coordinates trace execution.
+- `CacheResolutionController` processes individual cache accesses.
+- `MetricsManager` records cache-access statistics.
+- `CacheAccessResult` communicates hits, misses, evictions, and dirty evictions.
+
+**Metrics include:**
+- Total accesses.
+- Cache hits and misses.
+- Hit and miss rates.
+- Total evictions.
+- Dirty evictions.
+
+## 5. Automated Testing
+
+**Integrated:**
+- Catch2 v3.
+- CTest.
+- CMake.
+- Ninja.
+
+**Latest test execution:**
+- **Total tests:** 132
+- **Passed:** 131
+- **Failed:** 1
+- **Pass rate:** 99.24%
+
+**Remaining failure:**
+- `SimulationManager records metrics for every trace access`
+
+Investigation is required to verify the integration between `SimulationManager`, `CacheResolutionController`, and `MetricsManager`.
+
+The complete backend test suite must pass before declaring this verification milestone complete.
+
+## 6. Development Workflow
+
+Configured `scripts/dev.sh` to:
+- Locate the project root.
+- Configure CMake with Ninja.
+- Build the backend executable.
+- Verify executable availability.
+- Launch the Crow HTTP server.
+
+## 7. Outstanding Work
+
+- Resolve the failing `SimulationManager` metrics integration test.
+- Verify simulation and metrics reset consistency.
+- Complete backend API integration testing.
+- Introduce `WorkingSetTracker` using the custom `HashSet`.
+- Expose working-set statistics through the API.
+- Begin frontend development.
+- Complete deployment and release preparation.
+
+## 8. Next Development Milestone
+
+**Backend Verification and Analytics Enhancement**
+
+The immediate priority is to resolve the remaining test failure and establish a fully passing regression suite.
+
+Following successful verification, extend CacheScope with working-set analytics using the custom Robin Hood `HashSet`.
+
+## Custom HashSet Integration and Working-Set Analytics
+
+### 1. Custom Robin Hood HashSet
+
+Implemented a custom `HashSet` using open addressing and Robin Hood hashing.
+
+The implementation currently supports:
+- Open addressing without chaining.
+- Robin Hood hashing for balanced probe lengths.
+- 64-bit hash calculation using `std::hash`.
+- 7-bit fingerprint optimization.
+- Dynamic resizing and rehashing.
+- Tombstone-based deletion.
+- `Add`, `Remove`, `Contains`, `Clear`, and `Display` operations.
+- Separate header and implementation files.
+
+The original implementation uses `int` keys and is currently maintained as a standalone data-structures component.
+
+### 2. Planned CacheScope Integration
+
+The `HashSet` will be incorporated into the CacheScope backend under `backend/src/data_structures/`.
+
+**Proposed files:**
+- `hash_set.h`
+- `hash_set.cpp`
+- `hash_entry.h`
+
+The `HashSet` will be adapted to support `uint64_t` keys so that it can store memory-block identifiers across the full 64-bit address range.
+
+Additional correctness verification is required for Robin Hood insertion, tombstone handling, duplicate detection, and resizing.
+
+### 3. WorkingSetTracker
+
+A new `WorkingSetTracker` component will be introduced under `backend/src/simulation/`.
+
+**Its responsibilities will include:**
+- Tracking unique memory blocks accessed during simulation.
+- Identifying repeated memory-block accesses.
+- Tracking first-time memory-block references.
+- Supporting working-set reset functionality.
+- Providing working-set statistics to the simulation layer.
+
+The custom Robin Hood `HashSet` will serve as the underlying storage for previously accessed memory-block identifiers.
+
+Memory-block identifiers will be calculated using:
+
+```cpp
+blockId = address / blockSize
+```
+
+This ensures that addresses belonging to the same cache block are represented by the same identifier.
+
+### 4. Compulsory-Miss Analytics
+
+`WorkingSetTracker` will support compulsory-miss classification.
+
+A compulsory miss occurs when a memory block is referenced for the first time.
+
+The tracker will identify first-time block references using the `HashSet` insertion result.
+
+For the current empty-cache simulation model, first-time references should correspond to compulsory misses.
+
+**Planned statistics:**
+- Unique memory blocks accessed.
+- Repeated memory-block accesses.
+- Compulsory misses.
+- Compulsory miss rate.
+
+Capacity and conflict miss classification are reserved for a future enhancement involving reference-cache models.
+
+### 5. Simulation Integration
+
+`WorkingSetTracker` will be integrated with the simulation workflow.
+
+**Proposed architecture:**
+
+```text
+SimulationManager
+    |
+    v
+CacheResolutionController
+    |
+    +---- Cache
+    |
+    +---- WorkingSetTracker
+                |
+                v
+        Custom Robin Hood HashSet
+```
+
+`MetricsManager` will aggregate the resulting simulation statistics.
+
+Cache contents, working-set state, and simulation metrics must remain consistent when the simulation is reset.
+
+### 6. Frontend Analytics
+
+A new Memory Working-Set Analytics section is planned for the CacheScope frontend.
+
+**Planned visualizations:**
+- Unique versus repeated memory-block accesses.
+- Compulsory misses and compulsory miss rate.
+- Working-set growth over simulation time.
+- `HashSet` capacity and load factor.
+- `HashSet` slot occupancy.
+- Collision and probe-length visualization.
+- Dynamic resizing and rehashing events.
+
+This feature will expose the internal behavior of the custom `HashSet` and connect data-structure implementation to practical memory-access analysis.
+
+### 7. Outstanding Work
+
+- Resolve the remaining `SimulationManager` metrics integration test.
+- Adapt `HashSet` keys to `uint64_t`.
+- Verify Robin Hood insertion and tombstone correctness.
+- Complete `HashSet` integration into CacheScope.
+- Implement `WorkingSetTracker`.
+- Implement compulsory-miss analytics.
+- Integrate working-set statistics with `SimulationManager`.
+- Add automated tests for working-set tracking.
+- Expose analytics through the backend API.
+- Implement frontend working-set visualizations.
+
+### 8. Next Development Priority
+
+The immediate priority remains resolving the failing `SimulationManager` metrics test.
+
+Once the existing backend test suite passes, development will continue with `HashSet` adaptation and `WorkingSetTracker` integration.
+
+## HashSet Adaptation and CacheScope Integration
+
+### Implementation Status
+
+A custom Robin Hood HashSet has been developed as a standalone
+data structure.
+
+Its original implementation supports:
+
+- Open addressing.
+- Robin Hood hashing.
+- 64-bit hash calculation using std::hash.
+- Seven-bit fingerprints.
+- Dynamic resizing.
+- Tombstone-based deletion.
+- Add, Remove, Contains, Clear, and Display.
+
+### Backend Integration
+
+The HashSet is being moved into:
+
+backend/src/data_structures/
+
+Proposed files:
+
+- hash_entry.h
+- hash_set.h
+- hash_set.cpp
+
+The revised implementation changes the key type from int to
+uint64_t to support the complete memory-address range.
+
+Additional statistics have been introduced:
+
+- Capacity.
+- Element count.
+- Tombstone count.
+- Load factor.
+- Maximum probe distance.
+
+### Hashing and Deletion Strategy
+
+The implementation uses Robin Hood insertion without tombstones.
+
+When deletion introduces tombstones, the next insertion triggers
+a same-capacity rehash.
+
+This removes deleted entries before performing Robin Hood
+displacement and avoids duplicate insertion caused by prematurely
+reusing tombstones.
+
+Lookup continues through deleted entries and terminates at an
+empty slot.
+
+### Planned Working-Set Integration
+
+The HashSet will eventually support WorkingSetTracker.
+
+WorkingSetTracker will track unique memory-block identifiers
+using:
+
+blockId = address / blockSize
+
+Planned analytics:
+
+- Unique memory blocks accessed.
+- Repeated memory-block accesses.
+- Compulsory misses.
+- Compulsory miss rate.
+- Working-set growth over time.
+
+### Frontend Integration
+
+A Memory Working-Set Analytics dashboard is planned.
+
+It will visualize:
+
+- Unique and repeated memory accesses.
+- Compulsory misses.
+- Working-set growth.
+- HashSet capacity and load factor.
+- HashSet slot occupancy.
+- Probe lengths and collisions.
+- Resizing and rehashing events.
+
+### Current Testing Status
+
+The latest reported backend test results are:
+
+- 132 total tests.
+- 131 passing.
+- 1 failing.
+
+The remaining failure is:
+
+SimulationManager records metrics for every trace access.
+
+The failure occurs because the test observes one eviction
+where it expects zero.
+
+The likely cause is that the test's cache configuration does
+not have sufficient associativity for the three distinct
+memory blocks mapping to the same set.
+
+MetricsManager currently increments the eviction counter
+whenever CacheAccessResult reports an eviction.
+
+The recommended correction is to review the test's cache
+configuration rather than suppress legitimate eviction
+statistics.
+
+### Next Development Priorities
+
+1. Correct the SimulationManager metrics test.
+2. Integrate the revised HashSet into cachescope_core.
+3. Update and expand HashSet automated tests.
+4. Implement WorkingSetTracker.
+5. Implement compulsory-miss analytics.
+6. Integrate working-set statistics with SimulationManager.
+7. Expose working-set analytics through the backend API.
+8. Implement frontend visualizations.
+
+# HashSet Integration — Development Continuation
+
+## Current Status
+
+| Component | Implemented | Tested | Integrated |
+|---|---|---|---|
+| SimulationManager | Yes | One outstanding failure | Yes |
+| MetricsManager | Yes | Existing coverage | Yes |
+| Revised HashSet | Available | Pending | Pending |
+| HashSet test suite | Proposed | Pending | Pending |
+| WorkingSetTracker | Pending | Pending | Pending |
+
+## SimulationManager Metrics Investigation
+
+The failing test is:
+
+`SimulationManager records metrics for every trace access`
+
+The supplied test configuration uses:
+
+- Cache size: 64 bytes
+- Associativity: 4
+- Block size: 8 bytes
+- Replacement policy: FIFO
+
+This produces two sets with four ways each.
+
+The three distinct memory blocks in the test map to the
+same set, but should fit within its four available ways.
+
+Expected results:
+
+- Total accesses: 4
+- Hits: 1
+- Misses: 3
+- Evictions: 0
+- Dirty evictions: 0
+- Hit rate: 0.25
+- Miss rate: 0.75
+
+The supplied MetricsManager implementation correctly records
+evictions reported by CacheAccessResult.
+
+Further investigation of CacheSet access and victim selection
+is required before changing production code.
+
+**Status: Investigation pending.**
+
+## HashSet CMake Integration
+
+The proposed production source registration is:
+
+`backend/src/data_structures/hash_set.cpp`
+
+It is added to the existing `cachescope_core` static library.
+
+No duplicate library target is required.
+
+## HashSet Automated Testing
+
+A proposed Catch2 test suite has been prepared covering:
+
+- Empty initialization.
+- Unique insertion.
+- Duplicate insertion.
+- 64-bit keys.
+- UINT64_MAX.
+- Zero-valued keys.
+- Lookup.
+- Deletion.
+- Reinsertion following deletion.
+- Tombstone handling.
+- Same-capacity rehashing.
+- Collision and probe behavior.
+- Dynamic resizing.
+- Load factor.
+- Capacity statistics.
+- Clear and reuse.
+
+**Status: Test implementation proposed; compilation pending.**
+
+## Next Steps
+
+1. Resolve the SimulationManager eviction discrepancy.
+2. Confirm the revised HashSet public API.
+3. Compile and execute HashSet tests.
+4. Resolve any implementation defects.
+5. Run the complete regression suite.
+6. Implement WorkingSetTracker.
+7. Integrate compulsory-miss tracking.
+
+# Regression Test Corrections — HashSet and SimulationManager
+
+## HashSet uint64_t Boundary Test
+
+**Status:** Test correction identified; execution pending.
+
+The test for complete uint64_t support initially reported
+seven elements instead of eight.
+
+Investigation identified a duplicate value in the test input:
+
+- `0xFFFFFFFFFFFFFFFFULL`
+- `UINT64_MAX`
+
+Both represent the same uint64_t value.
+
+The HashSet correctly rejected the duplicate insertion.
+
+**Resolution:**
+- Removed the duplicate test value.
+- Added explicit duplicate insertion verification.
+- Retained coverage for UINT64_MAX and UINT64_MAX - 1.
+
+No production implementation changes required.
+
+## SimulationManager Reset Configuration Test
+
+**Status:** Test correction identified; execution pending.
+
+The reset configuration test expected associativity 2,
+while its configuration helper initialized associativity 4.
+
+The implementation correctly preserved the original configuration.
+
+**Resolution:**
+- Updated the expected associativity from 2 to 4.
+- Retained all other configuration assertions.
+
+No production implementation changes required.
+
+## Metrics Regression
+
+**Status:** Targeted verification passed.
+
+The targeted command:
+
+`[simulation_manager][metrics]`
+
+reported all assertions passing across both metrics test cases.
+
+The supplied MetricsManager implementation remains unchanged.
+
+## Next Verification
+
+- [ ] Rebuild with Ninja.
+- [ ] Run all HashSet tests.
+- [ ] Run all SimulationManager tests.
+- [ ] Run complete CTest suite.
+- [ ] Confirm all 157 tests pass.
