@@ -446,7 +446,9 @@ CacheScope/
 │   │   │   ├── simulation_manager.h
 │   │   │   ├── simulation_manager.cpp
 │   │   │   ├── simulator.h
-│   │   │   └── simulator.cpp
+│   │   │   ├── simulator.cpp
+│   │   │   ├── working_set_tracker.h
+│   │   │   └── working_set_tracker.cpp
 │   │   │
 │   │   ├── utils/
 │   │   │   ├── trace_parser.h

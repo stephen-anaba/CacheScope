@@ -5,6 +5,7 @@
 #include "../application/configuration_controller.h"
 #include "../application/address_processing_controller.h"
 #include "../application/cache_resolution_controller.h"
+#include "working_set_tracker.h"
 
 #include "metrics_manager.h"
 #include "../utils/trace_parser.h"
@@ -32,6 +33,11 @@ private:
     // Tracks simulation metrics.
     MetricsManager metricsManager_;
 
+    // Tracks unique and repeated memory-block accesses.
+    // `std::unique_ptr` is used cos the tracker can't be 
+    // constructed meaningfully until the cache block size is known.
+    std::unique_ptr<WorkingSetTracker> workingSetTracker_;
+
     // Handles memory address parsing.
     AddressProcessingController addressController_;
 
@@ -40,6 +46,9 @@ private:
 
 public:
     SimulationManager() = default;
+
+    // Provides read-only access to working-set statistics.
+    const WorkingSetStatistics& getWorkingSetStatistics() const;
 
     // Executes a sequence of parsed memory accesses.
     std::vector<CacheAccessResult> executeTrace(
