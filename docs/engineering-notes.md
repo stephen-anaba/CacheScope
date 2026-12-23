@@ -1011,3 +1011,119 @@ The supplied MetricsManager implementation remains unchanged.
 - [ ] Run all SimulationManager tests.
 - [ ] Run complete CTest suite.
 - [ ] Confirm all 157 tests pass.
+
+# Engineering Note: WorkingSetTracker Integration
+
+* **Project:** CacheScope
+* **Milestone:** WorkingSetTracker and SimulationManager Integration
+* **Status:** Completed
+* **Language:** C++17
+* **Build System:** CMake / Ninja
+* **Testing Framework:** Catch2 v3
+
+---
+
+## 1. Objective
+
+Integrate the custom `WorkingSetTracker` into `SimulationManager` to track unique and repeated memory-block accesses during cache simulations.
+
+The implementation preserves existing cache functionality and keeps working-set statistics separate from ordinary cache performance metrics.
+
+---
+
+## 2. Implementation
+
+### WorkingSetTracker
+
+**Implemented:**
+* Unique memory-block tracking using the custom Robin Hood `HashSet`.
+* Repeated memory-access counting.
+* Total memory-access counting.
+* First-reference counting.
+* First-reference rate calculation.
+* `HashSet` capacity and load-factor reporting.
+* Maximum probe-distance reporting.
+* Reset functionality.
+
+**Memory-block identification:**
+
+Memory addresses are converted into block identifiers using:
+```cpp
+blockId = address / blockSize
+```
+This ensures that multiple byte addresses within the same cache block are represented by one working-set entry.
+
+### SimulationManager Integration
+
+`SimulationManager` now:
+* Owns `WorkingSetTracker` through `std::unique_ptr`.
+* Constructs the tracker using the configured cache block size.
+* Records each successfully processed memory access.
+* Exposes statistics through `getWorkingSetStatistics()`.
+* Resets tracker state when the simulation is reset.
+* Reinitializes tracking state after successful cache reconfiguration.
+
+### Architectural Decisions
+
+* `WorkingSetTracker` remains independent of cache replacement policies.
+* The existing custom `HashSet` is reused.
+* `MetricsManager` continues managing cache hit, miss, eviction, and dirty-eviction statistics.
+* Working-set statistics are exposed through a read-only interface.
+* Cache configuration and tracker construction are performed before replacing active simulation state.
+
+---
+
+## 3. Testing and Verification
+
+### Test Results
+
+* **Dedicated `SimulationManager` tests:** 31 test cases, 158 assertions (all passing).
+* **Dedicated `WorkingSetTracker` tests:** 16 test cases, 388 assertions (all passing).
+* **Complete backend regression suite:** 180 tests (100% passing, zero failures).
+
+### Commands
+
+**Build command:**
+```bash
+cmake --build build-ninja --parallel 2
+```
+
+**Dedicated `SimulationManager` tests:**
+```bash
+./build-ninja/backend/tests/cachescope_tests "[simulation_manager]"
+```
+
+**Dedicated `WorkingSetTracker` tests:**
+```bash
+./build-ninja/backend/tests/cachescope_tests "[working_set_tracker]"
+```
+
+**Complete regression:**
+```bash
+ctest --test-dir build-ninja --output-on-failure
+```
+
+---
+
+## 4. Result
+
+`WorkingSetTracker` integration is complete and verified.
+
+The implementation provides the foundation for subsequent backend analytics, including explicit compulsory-miss classification and compulsory-miss rate calculations.
+
+---
+
+## 5. Next Milestone
+
+Implement and integrate the backend analytics interface, followed by independently verified compulsory-miss classification and reporting.
+
+Frontend and HTTP API development remain deferred.
+
+---
+
+## 6. Git Commit
+
+```text
+feat(analytics): integrate working set tracking into simulation manager
+```
+
