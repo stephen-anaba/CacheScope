@@ -110,7 +110,10 @@ CacheAccessResult SimulationManager::submitAddress(
     CacheAccessResult result =
         controller.resolve(address, operation);
 
-    // Record the address only after successful cache resolution.
+   // Working-set statistics are independent of cache behavior.
+   // The tracker counts each first-time block reference once.
+   // Actual cache hits and misses remain the responsibility
+   // of MetricsManager. 
     workingSetTracker_->recordAccess(address);
 
     return result;
@@ -147,6 +150,39 @@ const Metrics& SimulationManager::getMetrics() const {
     return metricsManager_.getMetrics();
 }
 
+size_t SimulationManager::getWorkingSetHashSetCapacity() const {
+
+    if (!workingSetTracker_) {
+        throw std::logic_error(
+            "Working-set tracker is not configured."
+        );
+    }
+
+    return workingSetTracker_->getHashSetCapacity();
+}
+
+
+double SimulationManager::getWorkingSetHashSetLoadFactor() const {
+
+    if (!workingSetTracker_) {
+        throw std::logic_error(
+            "Working-set tracker is not configured."
+        );
+    }
+    return workingSetTracker_->getHashSetLoadFactor();
+}
+
+
+size_t SimulationManager::getWorkingSetMaximumProbeDistance() const {
+
+    if (!workingSetTracker_) {
+        throw std::logic_error(
+            "Working-set tracker is not configured."
+        );
+    }
+    return workingSetTracker_->getMaximumProbeDistance();
+}
+
 // Returns the active cache.
 const Cache& SimulationManager::getCache() const {
     if (!cache_) {
@@ -154,7 +190,6 @@ const Cache& SimulationManager::getCache() const {
             "Cache is not configured."
         );
     }
-
     return *cache_;
 }
 
@@ -182,4 +217,3 @@ SimulationManager::getWorkingSetStatistics() const {
 
     return workingSetTracker_->getStatistics();
 }
-

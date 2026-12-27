@@ -1,14 +1,4 @@
-/* This implementation provides:
-JSON request validation.
-Configuration handling.
-Individual cache accesses.
-Trace execution.
-Simulation reset.
-Metrics retrieval.
-Cache snapshots.
-Status checking.
-Basic HTTP error handling.
-Thread-safe access to SimulationManager.
+/* This implementation provides thread-safe access to SimulationManager.
 */
 
 #include "routes.h"
@@ -212,67 +202,18 @@ void registerRoutes(crow::SimpleApp &app, SimulationManager &simulation) {
   // All requests that access the simulation share this mutex.
   // This protects the mutable simulation state from concurrent
   // HTTP requests.
-  auto simulationMutex = std::make_shared<std::mutex>();
-
-  // --------------------------------------------------
-  // GET /
-  // --------------------------------------------------
+  auto simulationMutex = std::make_shared<std::mutex>(); 
 
   // Provides a simple landing endpoint for developers.
   // This makes http://localhost:18080 useful in a browser
   // instead of returning Crow's default 404 response.
-/*  CROW_ROUTE(app, "/")
-  ([]() {
-    crow::json::wvalue response;
-
-    response["application"] = "CacheScope";
-    response["description"] =
-        "Cache Memory Simulation and Visualization System";
-
-    response["version"] = "1.0.0";
-    response["status"] = "running";
-
-    crow::json::wvalue::list endpoints;
-
-    endpoints.emplace_back("GET /api/health");
-    endpoints.emplace_back("GET /api/status");
-    endpoints.emplace_back("GET /api/cache");
-    endpoints.emplace_back("GET /api/metrics");
-    endpoints.emplace_back("POST /api/configure");
-    endpoints.emplace_back("POST /api/access");
-    endpoints.emplace_back("POST /api/trace");
-    endpoints.emplace_back("POST /api/reset");
-
-    response["endpoints"] = std::move(endpoints);
-
-    return jsonResponse(200, std::move(response));
-  });
-
-  // --------------------------------------------------
-  // GET /api/health
-  // --------------------------------------------------
-
-  // Provides a lightweight health check.
-  //
-  // This endpoint confirms that the HTTP server is responding.
-  // It does not require the cache to have been configured.
-  CROW_ROUTE(app, "/api/health")
-  ([]() {
-    crow::json::wvalue response;
-
-    response["success"] = true;
-    response["status"] = "healthy";
-    response["application"] = "CacheScope";
-
-    return jsonResponse(200, std::move(response));
-  });*/
 
   // --------------------------------------------------
   // GET /
   // --------------------------------------------------
-
   // Provides a simple landing endpoint so opening the server
   // address in a browser does not produce an unexplained 404.
+  // This is the root endpoint
   CROW_ROUTE(app, "/")
   ([]() {
     crow::json::wvalue response;
@@ -291,6 +232,8 @@ void registerRoutes(crow::SimpleApp &app, SimulationManager &simulation) {
     response["endpoints"]["cache"] = "/api/cache";
     response["endpoints"]["metrics"] = "/api/metrics";
     response["endpoints"]["reset"] = "/api/reset";
+    response["endpoints"]["workingSetAnalytics"] =
+    "/api/analytics/working-set"; 
 
     return jsonResponse(200, std::move(response));
   });
@@ -311,6 +254,86 @@ void registerRoutes(crow::SimpleApp &app, SimulationManager &simulation) {
 
     return jsonResponse(200, std::move(response));
   });
+
+// --------------------------------------------------
+// GET /api/analytics/working-set
+// --------------------------------------------------
+// uses the existing simulation mutex, rejects requests before
+// configuration, returns working-set stats, returns 
+// compulsory-miss stats, returns custom HashSet diagnostics, 
+// handes empty simulations without division by zero, does not 
+// modify simulation state 
+CROW_ROUTE(app, "/api/analytics/working-set")
+([&simulation, simulationMutex]() {
+
+    std::lock_guard<std::mutex> lock(*simulationMutex);
+
+    try {
+
+        // Working-set analytics require a configured simulation.
+        if (!simulation.isConfigured()) {
+
+            return errorResponse(
+                409,
+                "Cache has not been configured."
+            );
+        }
+
+        const WorkingSetStatistics& statistics =
+            simulation.getWorkingSetStatistics();
+
+        // Calculate the unique-to-total access ratio.
+        const double uniqueToTotalRatio =
+            statistics.totalAccesses == 0
+                ? 0.0
+                : static_cast<double>(statistics.uniqueBlocks) /
+                  static_cast<double>(statistics.totalAccesses);
+
+        crow::json::wvalue response;
+
+        response["success"] = true;
+
+        // Working-set analytics.
+        response["analytics"]["workingSet"]["totalAccesses"] =
+            statistics.totalAccesses;
+
+        response["analytics"]["workingSet"]["uniqueBlocks"] =
+            statistics.uniqueBlocks;
+
+        response["analytics"]["workingSet"]["repeatedAccesses"] =
+            statistics.repeatedAccesses;
+
+        response["analytics"]["workingSet"]["uniqueToTotalRatio"] =
+            uniqueToTotalRatio;
+
+        // Compulsory-miss analytics.
+        response["analytics"]["compulsoryMisses"]["count"] =
+            statistics.compulsoryMisses;
+
+        response["analytics"]["compulsoryMisses"]["rate"] =
+            statistics.compulsoryMissRate;
+
+        // Underlying HashSet diagnostics.
+        response["analytics"]["hashSet"]["capacity"] =
+            simulation.getWorkingSetHashSetCapacity();
+
+        response["analytics"]["hashSet"]["loadFactor"] =
+            simulation.getWorkingSetHashSetLoadFactor();
+
+        response["analytics"]["hashSet"]["maximumProbeDistance"] =
+            simulation.getWorkingSetMaximumProbeDistance();
+
+        return jsonResponse(200, std::move(response));
+
+    } catch (const std::logic_error& error) {
+
+        return errorResponse(409, error.what());
+
+    } catch (const std::exception& error) {
+
+        return errorResponse(500, error.what());
+    }
+});
 
   // --------------------------------------------------
   // POST /api/configure
@@ -523,7 +546,7 @@ void registerRoutes(crow::SimpleApp &app, SimulationManager &simulation) {
     response["metrics"] = metricsToJson(simulation.getMetrics());
 
     return jsonResponse(200, std::move(response));
-  });
+  }); 
 
   // --------------------------------------------------
   // GET /api/cache/summary
