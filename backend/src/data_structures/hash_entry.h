@@ -3,11 +3,6 @@
 #include <cstddef>
 #include <cstdint>
 
-#pragma once
-
-#include <cstddef>
-#include <cstdint>
-
 // Represents the state of a hash-table slot.
 enum class EntryState : uint8_t {
     EMPTY,
