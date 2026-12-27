@@ -36,7 +36,7 @@ public:
 
     // Records one memory access.
     // Returns true if the block is accessed for the first time.
-    bool recordAccess(uint64_t address);
+    bool recordAccess(uint64_t address); 
 
     // Clears tracking state.
     void reset();

@@ -50,6 +50,13 @@ public:
     // Provides read-only access to working-set statistics.
     const WorkingSetStatistics& getWorkingSetStatistics() const;
 
+    // Provides working-set HashSet diagnostics.
+    size_t getWorkingSetHashSetCapacity() const;
+
+    double getWorkingSetHashSetLoadFactor() const;
+
+    size_t getWorkingSetMaximumProbeDistance() const; 
+
     // Executes a sequence of parsed memory accesses.
     std::vector<CacheAccessResult> executeTrace(
         const std::vector<MemoryTraceEntry>& entries
