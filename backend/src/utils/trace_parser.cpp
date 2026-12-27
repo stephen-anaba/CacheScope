@@ -166,34 +166,3 @@ std::vector<MemoryTraceEntry> TraceParser::parse(
 
     return entries;
 }
-
-/* Example Usage:
-#include "utils/trace_parser.h"
-
-#include <iostream>
-
-int main() {
-    try {
-        // Load the trace file.
-        const auto entries =
-            TraceParser::parseFile("traces/example.trace");
-
-        // Display the parsed operations.
-        for (const MemoryTraceEntry& entry : entries) {
-            std::cout
-                << (entry.operation == MemoryOperation::READ
-                    ? "READ "
-                    : "WRITE ")
-                << "0x" << std::hex << entry.address
-                << '\n';
-        }
-    }
-    catch (const std::exception& error) {
-        std::cerr << error.what() << '\n';
-        return 1;
-    }
-
-    return 0;
-} 
-
-*/
