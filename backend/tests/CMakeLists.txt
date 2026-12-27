@@ -25,15 +25,19 @@ add_executable(cachescope_tests
 
     # Trace parsing
     test_trace_parser.cpp
+    
+    # API integration tests
+    test_api_analytics.cpp
 
-    # Utilities and data structures
-    test_hash_set.cpp
+    # Compile actual Crow route implementations
+    ../src/api/routes.cpp
 )
 
-# Link production logic and Catch2's provided main().
+# Link production logic, Crow and Catch2.
 target_link_libraries(cachescope_tests
     PRIVATE
         cachescope_core
+        Crow::Crow
         Catch2::Catch2WithMain
 )
 

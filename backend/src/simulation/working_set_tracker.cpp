@@ -34,15 +34,15 @@ bool WorkingSetTracker::recordAccess(uint64_t address) {
 
     ++statistics_.totalAccesses;
 
-    // Add returns true only when the block was not already present.
+    // Determine whether this block has been accessed before.
     const bool isFirstAccess = accessedBlocks_.Add(blockId);
 
     if (isFirstAccess) {
 
         ++statistics_.uniqueBlocks;
 
-        // A first-time block reference is a compulsory miss
-        // under the current empty-cache simulation model.
+        // Every first-time block access is a compulsory miss
+        // in the working-set model.
         ++statistics_.compulsoryMisses;
 
     } else {
@@ -50,13 +50,10 @@ bool WorkingSetTracker::recordAccess(uint64_t address) {
         ++statistics_.repeatedAccesses;
     }
 
-    // Calculate compulsory miss rate.
-    if (statistics_.totalAccesses > 0) {
-
-        statistics_.compulsoryMissRate =
-            static_cast<double>(statistics_.compulsoryMisses) /
-            static_cast<double>(statistics_.totalAccesses);
-    }
+    // Update compulsory miss rate.
+    statistics_.compulsoryMissRate =
+        static_cast<double>(statistics_.compulsoryMisses) /
+        static_cast<double>(statistics_.totalAccesses);
 
     return isFirstAccess;
 }
@@ -102,3 +99,13 @@ size_t WorkingSetTracker::getMaximumProbeDistance() const {
     return accessedBlocks_.GetMaxProbeDistance();
 }
 
+/*void WorkingSetTracker::recordCompulsoryMiss() {
+
+    ++statistics_.compulsoryMisses;
+
+    statistics_.compulsoryMissRate =
+        statistics_.totalAccesses > 0
+            ? static_cast<double>(statistics_.compulsoryMisses) /
+              static_cast<double>(statistics_.totalAccesses)
+            : 0.0;
+}*/

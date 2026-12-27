@@ -802,3 +802,27 @@ TEST_CASE(
     REQUIRE(statistics.repeatedAccesses == 0);
 }
 
+TEST_CASE(
+    "WorkingSetTracker distinguishes adjacent memory blocks",
+    "[simulation_manager][working_set]"
+) {
+    SimulationManager simulation =
+        createConfiguredSimulation();
+
+    simulation.submitAddress(
+        "0x1007",
+        MemoryOperation::READ
+    );
+
+    simulation.submitAddress(
+        "0x1008",
+        MemoryOperation::READ
+    );
+
+    const auto& statistics =
+        simulation.getWorkingSetStatistics();
+
+    REQUIRE(statistics.totalAccesses == 2);
+    REQUIRE(statistics.uniqueBlocks == 2);
+    REQUIRE(statistics.repeatedAccesses == 0);
+}

@@ -36,7 +36,7 @@ public:
 
     // Records one memory access.
     // Returns true if the block is accessed for the first time.
-    bool recordAccess(uint64_t address);
+    bool recordAccess(uint64_t address); 
 
     // Clears tracking state.
     void reset();
@@ -50,8 +50,10 @@ public:
     // Returns the underlying HashSet statistics.
     size_t getHashSetCapacity() const;
 
+    // Returns underlying HashSet load factor.
     double getHashSetLoadFactor() const;
 
+    // Returns the maximum HashSet probe distance.
     size_t getMaximumProbeDistance() const;
 };
 
