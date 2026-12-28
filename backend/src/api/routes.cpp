@@ -202,14 +202,7 @@ void registerRoutes(crow::SimpleApp &app, SimulationManager &simulation) {
   // All requests that access the simulation share this mutex.
   // This protects the mutable simulation state from concurrent
   // HTTP requests.
-  auto simulationMutex = std::make_shared<std::mutex>(); 
-<<<<<<< HEAD
-
-  // Provides a simple landing endpoint for developers.
-  // This makes http://localhost:18080 useful in a browser
-  // instead of returning Crow's default 404 response.
-=======
->>>>>>> 0fd74f0 (minor modifications)
+  auto simulationMutex = std::make_shared<std::mutex>();
 
   // --------------------------------------------------
   // GET /
