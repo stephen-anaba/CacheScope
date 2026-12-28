@@ -230,9 +230,11 @@ TEST_CASE(
         tracker.getHashSetLoadFactor() == 0.25
     );
 
-    // The probe distance is implementation-dependent.
-    // It must nevertheless be a valid non-negative value.
-    REQUIRE(tracker.getMaximumProbeDistance() >= 0);
+    // Upper bound check
+    REQUIRE(
+        tracker.getMaximumProbeDistance() <=
+        tracker.getHashSetCapacity()
+    );
 }
 
 
