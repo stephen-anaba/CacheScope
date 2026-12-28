@@ -98,14 +98,3 @@ size_t WorkingSetTracker::getMaximumProbeDistance() const {
 
     return accessedBlocks_.GetMaxProbeDistance();
 }
-
-/*void WorkingSetTracker::recordCompulsoryMiss() {
-
-    ++statistics_.compulsoryMisses;
-
-    statistics_.compulsoryMissRate =
-        statistics_.totalAccesses > 0
-            ? static_cast<double>(statistics_.compulsoryMisses) /
-              static_cast<double>(statistics_.totalAccesses)
-            : 0.0;
-}*/
