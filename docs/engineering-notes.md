@@ -1126,4 +1126,147 @@ Frontend and HTTP API development remain deferred.
 ```text
 feat(analytics): integrate working set tracking into simulation manager
 ```
+# Milestone 6 — Legacy HashSet Retirement and Validation
+
+## 1. Overview
+The HashSet integration and validation work has been consolidated and merged into the `Milestone-6/Legacy-HashSet-Retirement` development branch.
+
+This milestone completes the retirement of the legacy HashSet implementation and establishes the revised custom Robin Hood HashSet as the single implementation used by CacheScope.
+
+The milestone also strengthens confidence in the data structure through randomized differential testing against `std::unordered_set`.
+
+## 2. Legacy HashSet Retirement
+The previous implementation under:
+* `backend/src/hash/`
+
+has been retired.
+
+The active implementation remains under:
+* `backend/src/data_structures/`
+
+Relevant files:
+* `backend/src/data_structures/hash_set.h`
+* `backend/src/data_structures/hash_set.cpp`
+* `backend/src/data_structures/hash_entry.h`
+
+The revised implementation provides:
+* Robin Hood hashing with open addressing.
+* Full `uint64_t` key support.
+* Seven-bit hash fingerprints.
+* Tombstone-based deletion.
+* Dynamic resizing and rehashing.
+* Configurable initial capacity.
+* Load-factor monitoring.
+* Maximum probe-distance reporting.
+* Table diagnostics.
+* Duplicate insertion prevention.
+
+The `WorkingSetTracker` continues to use the revised implementation.
+
+## 3. Randomized Differential Testing
+Randomized differential testing has been incorporated into:
+* `backend/tests/test_hash_set.cpp`
+
+The tests compare the custom HashSet against `std::unordered_set`.
+
+Testing includes:
+* Deterministic random seeds.
+* Random insertion operations.
+* Random deletion operations.
+* Random lookup operations.
+* Special boundary values.
+* Zero and maximum `uint64_t` keys.
+* Repeated operations.
+* Structural statistics verification.
+
+The randomized test executes 20,000 operations per seed across four deterministic seeds, providing 80,000 reproducible operations.
+
+## 4. Git Integration
+The milestone is represented by the following merged history:
+* `7972e9d` — Merge pull request #88 from `HashSet-validation-n-benchmarking`.
+* `c251804` — `refactor(hash-set): retire legacy implementation`.
+* `4ba6e17` — `test(data-structures): add randomized HashSet differential tests`.
+* `6d90a72` — Resolve conflict and remove conflict markers.
+* `e79dc0b` — Merge pull request #87 from `backend-architecture-verification`.
+
+The current branch is:
+* `Milestone-6/Legacy-HashSet-Retirement`
+
+## 5. Build System Recovery
+The root-level CMake build configuration was successfully regenerated following build-directory inconsistencies.
+
+The correct project build directory is:
+* `build/`
+
+The root `CMakeLists.txt` configures the backend and its Catch2 test suite.
+
+The verified commands are:
+```bash
+cmake -S . -B build \
+  -DCMAKE_BUILD_TYPE=Debug \
+  -DBUILD_TESTING=ON
+
+cmake --build build -j4
+
+ctest --test-dir build --output-on-failure
+```
+
+The regenerated build system successfully compiles the project and discovers the automated tests.
+
+## 6. Regression Testing Results
+The complete automated test suite was executed successfully.
+
+Verified results:
+* **Total discovered tests:** 188
+* **Tests passed:** 188
+* **Tests failed:** 0
+* **Test success rate:** 100%
+* **Total execution time:** 1.73 seconds
+
+Command:
+```bash
+ctest --test-dir build --output-on-failure
+```
+
+Result:
+```text
+100% tests passed, 0 tests failed out of 188
+```
+
+This establishes the current regression-testing baseline.
+
+## 7. Milestone Completion Status
+
+| Deliverable | Status |
+| :--- | :--- |
+| Revised HashSet implementation | Complete |
+| Legacy HashSet retirement | Complete |
+| WorkingSetTracker integration | Complete |
+| Randomized differential testing | Complete |
+| HashSet boundary testing | Complete |
+| Root CMake build recovery | Complete |
+| Catch2 test discovery | Complete |
+| Full regression suite | Passed |
+| 188-test baseline | Established |
+
+## 8. Next Development Direction
+The next milestone will focus on validating and consolidating CacheScope's working-set analytics.
+
+Planned areas:
+* Review `WorkingSetTracker` behavior against realistic memory-access traces.
+* Validate compulsory-miss and unique-block calculations.
+* Review HashSet diagnostic metrics exposed through the simulation layer.
+* Verify API response consistency and error handling.
+* Review analytics integration with the frontend.
+* Consolidate engineering documentation.
+* Identify opportunities for performance benchmarking and optimization.
+
+No changes to the established HashSet implementation should be introduced without a demonstrated correctness or performance requirement.
+
+The passing 188-test regression suite must remain the minimum verification baseline for subsequent backend changes.
+
+---
+* **Milestone 6 status:** COMPLETED AND MERGED
+* **Regression baseline:** 188/188 tests passing
+* **Next milestone:** Working-Set Analytics Validation and Consolidation
 
