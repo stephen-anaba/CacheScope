@@ -6,6 +6,8 @@
 
 #include <cstdint>
 #include <limits>
+#include <random>
+#include <unordered_set>
 #include <vector>
 
 namespace {
@@ -497,5 +499,144 @@ TEST_CASE(
 
     REQUIRE(set.IsEmpty());
     REQUIRE(set.GetSize() == 0);
+}
+
+// ==================================================
+// 11. RANDOMIZED DIFFERENTIAL TESTING
+// ==================================================
+// Deterministic testing
+TEST_CASE(
+    "HashSet matches std::unordered_set under randomized operations",
+    "[hash_set][randomized][differential]"
+) {
+    constexpr uint64_t OPERATION_COUNT = 20000;
+
+    const std::vector<uint64_t> SPECIAL_KEYS = {
+        0,
+        1,
+        2,
+        7,
+        8,
+        255,
+        65535,
+        0xFFFFFFFFULL,
+        MAX_KEY - 1,
+        MAX_KEY
+    };
+
+    // Fixed seeds guarantee reproducible test failures.
+    const std::vector<uint64_t> SEEDS = {
+        42,
+        12345,
+        987654321,
+        0xDEADBEEF
+    };
+
+    for (uint64_t seed : SEEDS) {
+
+        HashSet actual;
+        std::unordered_set<uint64_t> expected;
+
+        std::mt19937_64 generator(seed);
+
+        std::uniform_int_distribution<int> operationDistribution(
+            0, 2
+        );
+
+        std::uniform_int_distribution<int> specialDistribution(
+            0,
+            static_cast<int>(SPECIAL_KEYS.size() - 1)
+        );
+
+        std::uniform_int_distribution<int> keyTypeDistribution(
+            0, 4
+        );
+
+        for (uint64_t i = 0; i < OPERATION_COUNT; ++i) {
+
+            uint64_t key;
+
+            const int keyType = keyTypeDistribution(generator);
+
+            if (keyType == 0) {
+                key = SPECIAL_KEYS[
+                    specialDistribution(generator)
+                ];
+            } else {
+                key = generator();
+            }
+
+            const int operation =
+                operationDistribution(generator);
+
+            CAPTURE(seed, i, key, operation);
+
+            if (operation == 0) {
+
+                // INSERTION
+                const bool actualResult = actual.Add(key);
+
+                const bool expectedResult =
+                    expected.insert(key).second;
+
+                REQUIRE(actualResult == expectedResult);
+
+            } else if (operation == 1) {
+
+                // DELETION
+                const bool actualResult = actual.Remove(key);
+
+                const bool expectedResult =
+                    expected.erase(key) != 0;
+
+                REQUIRE(actualResult == expectedResult);
+
+            } else {
+
+                // LOOKUP
+                const bool actualResult = actual.Contains(key);
+
+                const bool expectedResult =
+                    expected.find(key) != expected.end();
+
+                REQUIRE(actualResult == expectedResult);
+            }
+
+            // Verify structural statistics after every operation.
+            REQUIRE(actual.GetSize() == expected.size());
+
+            REQUIRE(
+                actual.IsEmpty() == expected.empty()
+            );
+
+            REQUIRE(
+                actual.GetLoadFactor() <= 0.70
+            );
+
+            // Periodically verify all reference-set elements.
+            if (i % 257 == 0) {
+
+                for (uint64_t existingKey : expected) {
+                    REQUIRE(actual.Contains(existingKey));
+                }
+            }
+        }
+
+        // Final verification.
+        REQUIRE(actual.GetSize() == expected.size());
+
+        for (uint64_t existingKey : expected) {
+            REQUIRE(actual.Contains(existingKey));
+        }
+
+        // Verify special keys against the reference implementation.
+        for (uint64_t specialKey : SPECIAL_KEYS) {
+
+            REQUIRE(
+                actual.Contains(specialKey) ==
+                (expected.find(specialKey) != expected.end())
+            );
+        }
+    }
 }
 
