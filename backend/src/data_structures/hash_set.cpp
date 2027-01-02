@@ -48,13 +48,17 @@ uint8_t HashSet::Fingerprint(uint64_t hash) const {
     );
 }
 
+// Precondition: capacity_ = 0 & home is a valid index
+// Postcondition: returns the probe-distance calculation
 size_t HashSet::ProbeIndex(
     size_t home,
     size_t distance
 ) const {
-
-    return (home + distance) % capacity_;
-}
+    const size_t offset = distance % capacity_;
+    return offset >= capacity_ - home
+        ? offset - (capacity_ - home)
+        : home + offset; 
+} // avoids overflowing the addition
 
 // --------------------------------------------------
 // INTERNAL INSERTION
@@ -108,7 +112,10 @@ void HashSet::InsertRobinHood(uint64_t key) {
 // --------------------------------------------------
 // RESIZING
 // --------------------------------------------------
-
+// Allocations happens b4 modifying the original table
+// The original table remains available during reinsertion.
+// If reinsertion throws, the original table & metadata are restored.
+// On success, the old table is automatically destroyed.
 bool HashSet::RequiresGrowth() const {
 
     return
@@ -118,29 +125,47 @@ bool HashSet::RequiresGrowth() const {
 }
 
 void HashSet::Rehash(size_t newCapacity) {
-
     if (newCapacity < MINIMUM_CAPACITY) {
         newCapacity = MINIMUM_CAPACITY;
     }
 
-    std::vector<HashEntry> oldTable =
-        std::move(table_);
+    // Allocate the replacement table before modifying
+    // the existing HashSet.
+    std::vector<HashEntry> newTable(newCapacity);
 
-    table_.clear();
+    // Preserve the original state for rollback.
+    const size_t oldCapacity = capacity_;
+    const size_t oldSize = size_;
+    const size_t oldTombstones = tombstones_;
+
+    // Exchange tables. newTable now owns the old table.
+    table_.swap(newTable);
 
     capacity_ = newCapacity;
     size_ = 0;
     tombstones_ = 0;
 
-    table_.resize(capacity_);
+    try {
 
-    for (const HashEntry& entry : oldTable) {
+        // Reinsert only occupied entries.
+        for (const HashEntry& entry : newTable) {
 
-        if (entry.state == EntryState::OCCUPIED) {
-
-            InsertRobinHood(entry.key);
+            if (entry.state == EntryState::OCCUPIED) {
+                InsertRobinHood(entry.key);
+            }
         }
-    }
+    // catch any exception, regardless of its type, ie `...`
+    } catch (...) {
+
+        // Restore the original table and metadata.
+        table_.swap(newTable);
+
+        capacity_ = oldCapacity;
+        size_ = oldSize;
+        tombstones_ = oldTombstones;
+
+        throw;
+    } 
 }
 
 // --------------------------------------------------
