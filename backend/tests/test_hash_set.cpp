@@ -13,9 +13,34 @@
 #include <unordered_set>
 #include <vector>
 
+// anonimous namespace
 namespace {
 
 constexpr uint64_t MAX_KEY = std::numeric_limits<uint64_t>::max();
+
+// Mirrors the production SplitMix64 hash algorithm.
+// Used to independently verify expected bucket positions.
+uint64_t referenceHash(uint64_t key) {
+
+    uint64_t hash =
+        key + 0x9E3779B97F4A7C15ULL;
+
+    hash = (hash ^ (hash >> 30)) *
+           0xBF58476D1CE4E5B9ULL;
+
+    hash = (hash ^ (hash >> 27)) *
+           0x94D049BB133111EBULL;
+
+    return hash ^ (hash >> 31);
+}
+
+// Calculates the expected initial bucket for a key.
+size_t referenceHome(uint64_t key, size_t capacity) {
+
+    return static_cast<size_t>(
+        referenceHash(key) % capacity
+    );
+}
 
 HashSet createPopulatedHashSet() {
   HashSet set;
@@ -81,8 +106,7 @@ void verifyProbeDistances(const HashSet& set) {
                 )
             );
 
-        const size_t home =
-            std::hash<uint64_t>{}(key) % capacity;
+        const size_t home = referenceHome(key, capacity);
 
         const size_t expectedDistance =
             index >= home
@@ -422,8 +446,7 @@ TEST_CASE(
          keys.size() < 3;
          ++candidate) {
 
-        const size_t home =
-            std::hash<uint64_t>{}(candidate) % 8;
+        const size_t home = referenceHome(candidate, 8);
 
         if (home == 7) {
             keys.push_back(candidate);
@@ -482,7 +505,7 @@ TEST_CASE(
          keys.size() < 4;
          ++candidate) {
 
-        if (std::hash<uint64_t>{}(candidate) % 8 == 7) {
+        if (referenceHome(candidate, 8) == 7) {
             keys.push_back(candidate);
         }
     }

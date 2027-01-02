@@ -1,6 +1,5 @@
 #include "hash_set.h"
 
-#include <functional>
 #include <iostream>
 #include <limits>
 #include <stdexcept>
@@ -34,12 +33,29 @@ HashSet::HashSet(size_t initialCapacity)
 // HASH UTILITIES
 // --------------------------------------------------
 
+// SplitMix64 mising is used as a deterministic integer hash, not as a stateful random-number generator
+// it combines: Addition to introduce variation,
+// XOR and right shifts to mix bits,
+// Multiplication to spread changes across the 64-bit result,
+// A final XOR-shift to improve the output distribution.
 uint64_t HashSet::Hash(uint64_t key) const {
 
-    return static_cast<uint64_t>(
-        std::hash<uint64_t>{}(key)
-    );
+    // Apply the SplitMix64 mixing sequence to the input key.
+    // Unsigned arithmetic intentionally wraps modulo 2^64.
+    uint64_t hash = key + 0x9E3779B97F4A7C15ULL;
+
+    // First mixing round.
+    hash = (hash ^ (hash >> 30)) *
+           0xBF58476D1CE4E5B9ULL;
+
+    // Second mixing round.
+    hash = (hash ^ (hash >> 27)) *
+           0x94D049BB133111EBULL;
+
+    // Final avalanche step.
+    return hash ^ (hash >> 31);
 }
+
 
 uint8_t HashSet::Fingerprint(uint64_t hash) const {
 
