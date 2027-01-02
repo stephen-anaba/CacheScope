@@ -48,8 +48,9 @@ uint8_t HashSet::Fingerprint(uint64_t hash) const {
     );
 }
 
-// Precondition: capacity_ = 0 & home is a valid index
-// Postcondition: returns the probe-distance calculation
+// Precondition: capacity_ > 0 and home < capacity_.
+// Postcondition: returns the wrapped probe index
+// without overflowing size_t arithmetic.
 size_t HashSet::ProbeIndex(
     size_t home,
     size_t distance

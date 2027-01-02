@@ -434,10 +434,6 @@ CacheScope/
 │   │   │   ├── hash_set.h
 │   │   │   ├── hash_set.cpp
 │   │   │   └── hash_entry.h
-|   |   |
-│   │   ├── hash/
-│   │   │   ├── hash_set.h
-│   │   │   └── hash_set.cpp
 │   │   │
 │   │   ├── simulation/
 │   │   │   ├── metrics.h
