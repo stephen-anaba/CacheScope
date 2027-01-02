@@ -71,6 +71,30 @@ target_compile_features(cachescope_backend
         cxx_std_17
 )
 
+
+# --------------------------------------------------
+# FINGERPRINT DISTRIBUTION BENCHMARK
+# --------------------------------------------------
+
+option(BUILD_HASH_BENCHMARKS
+    "Build hash fingerprint distribution benchmarks"
+    ON
+)
+
+if(BUILD_HASH_BENCHMARKS)
+
+    add_executable(fingerprint_distribution
+        benchmarks/fingerprint_distribution.cpp
+    )
+
+    target_compile_features(fingerprint_distribution
+        PRIVATE
+            cxx_std_17
+    )
+
+endif()
+
+
 # --------------------------------------------------
 # AUTOMATED TESTS
 # --------------------------------------------------
