@@ -54,6 +54,7 @@ public:
 
     double GetLoadFactor() const;
     size_t GetMaxProbeDistance() const;
+    double GetAverageProbeDistance() const;
 
     bool IsEmpty() const;
 };

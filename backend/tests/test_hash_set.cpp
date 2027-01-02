@@ -581,7 +581,6 @@ TEST_CASE("HashSet preserves elements through multiple resizes",
 // ==================================================
 // 9. LOAD FACTOR AND STATISTICS
 // ==================================================
-
 TEST_CASE("HashSet calculates load factor correctly",
           "[hash_set][statistics]") {
   HashSet set;

@@ -1270,3 +1270,107 @@ The passing 188-test regression suite must remain the minimum verification basel
 * **Regression baseline:** 188/188 tests passing
 * **Next milestone:** Working-Set Analytics Validation and Consolidation
 
+# SplitMix64 Fingerprint Distribution Analysis
+
+* **Component:** HashSet
+* **Area:** Hash generation and fingerprint distribution
+* **Language:** C++17
+* **Compiler:** Apple Clang 21.0.0
+* **Standard library:** libc++
+* **Fingerprint width:** 7 bits
+* **Fingerprint possibilities:** 128
+* **Dataset size:** 1,000,000 keys per dataset
+
+## 1. Objective
+
+Investigate the distribution quality of the existing `std::hash<uint64_t>` implementation and evaluate SplitMix64 as an alternative hash-generation function.
+
+The investigation focused on determining whether the original implementation distributes keys sufficiently across the seven-bit fingerprint space and hash-table buckets.
+
+## 2. Experimental datasets
+
+Four datasets were evaluated:
+
+* Sequential keys.
+* Random keys using seed 42.
+* Regularly spaced keys with a spacing of 64.
+* Boundary-oriented keys.
+
+Each dataset contained 1,000,000 keys.
+
+Both hash-generation approaches were evaluated using identical fingerprint extraction:
+
+```cpp
+(hash >> 57) & 0x7FULL
+```
+
+## 3. Results
+
+### Unique fingerprints
+
+| Dataset | `std::hash` unique fingerprints | SplitMix64 unique fingerprints |
+| :--- | :--- | :--- |
+| Sequential | 1/128 | 128/128 |
+| Random | 128/128 | 128/128 |
+| Regularly spaced | 1/128 | 128/128 |
+| Boundary-oriented | 4/128 | 128/128 |
+
+### Chi-squared statistics
+
+| Dataset | `std::hash` | SplitMix64 |
+| :--- | :--- | :--- |
+| Sequential | 127,000,000 | 129.2201 |
+| Random | 150.1660 | 101.9894 |
+| Regularly spaced | 127,000,000 | 135.5246 |
+| Boundary-oriented | 31,000,000 | 135.5955 |
+
+### Fingerprint collision probability
+
+The expected collision probability for uniformly distributed seven-bit fingerprints is:
+
+```text
+1 / 128 = 0.0078125
+```
+
+SplitMix64 produced an observed collision probability of approximately `0.0078` across all four datasets.
+
+## 4. Observations
+
+* The original standard-library implementation exhibited significant fingerprint distribution weaknesses for sequential, regularly spaced, and boundary-oriented keys.
+* SplitMix64 distributed all tested datasets across the complete fingerprint space.
+* The random dataset also showed a modest improvement in its chi-squared statistic.
+* Bucket occupancy measurements demonstrated particularly significant improvements for regularly spaced keys.
+* These results support SplitMix64 as a better candidate for hash generation in the HashSet implementation.
+
+## 5. Engineering decision
+
+* **Provisional decision:** Adopt SplitMix64 as the preferred hash-generation function, subject to production implementation verification.
+* The production implementation and benchmark implementation must use identical hash-generation logic.
+* The seven-bit fingerprint extraction remains unchanged.
+
+## 6. Limitations
+
+* The benchmark measures fingerprint distribution and bucket occupancy. It does not independently establish improvements in actual lookup performance or Robin Hood probe distances.
+* SplitMix64 is a non-cryptographic hash-mixing function and should not be considered protection against adversarial hash-flooding attacks.
+
+## 7. Next milestone
+
+Robin Hood probe-distance benchmarking.
+
+Investigate:
+
+* Average probe distance.
+* Maximum probe distance.
+* Probe-distance distribution.
+* Successful lookup performance.
+* Unsuccessful lookup performance.
+* Effects of different key distributions.
+* Effects of tombstone cleanup.
+* Effects of resizing.
+
+The objective is to determine whether improved hash distribution translates into measurable improvements in actual hash-table behavior.
+
+---
+
+**Status:** Fingerprint-distribution experiment completed. Production/benchmark hash implementation consistency remains to be verified.
+

@@ -1,5 +1,5 @@
 // backend/benchmarks/fingerprint_distribution.cpp
-
+// Measures hash quality, not hashSet performance
 
 #include <algorithm>
 #include <array>
@@ -10,6 +10,7 @@
 #include <iostream>
 #include <random>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace {
@@ -196,10 +197,11 @@ DistributionStats AnalyzeFingerprints(
 
         squaredDeviationSum += difference * difference;
 
-        // Count unordered pairs sharing a fingerprint.
-        matchingPairs +=
-            static_cast<long double>(frequency) *
-            static_cast<long double>(frequency - 1) / 2.0L;
+        // Count unordered pairs sharing the same fingerprint.
+        // Convert before subtraction to avoid unsigned underflow.
+        const long double count =
+          static_cast<long double>(frequency);
+        matchingPairs += count * (count - 1.0L) / 2.0L;
     }
 
     // Population standard deviation of fingerprint frequencies.
@@ -289,6 +291,10 @@ void PrintResults(
 
     const DistributionStats stats =
         AnalyzeFingerprints(keys, hashFunction);
+    // Theoretical collision probability for a uniform
+    // distribution across 128 fingerprint values.
+    constexpr double EXPECTED_COLLISION_PROBABILITY =
+        1.0 / FINGERPRINT_COUNT;
 
     std::cout << "\nDataset: " << datasetName << '\n';
     std::cout << "Hash: " << hashName << '\n';
@@ -318,6 +324,10 @@ void PrintResults(
 
     std::cout << "Fingerprint collision probability: "
               << stats.collisionProbability << '\n';
+    
+    std::cout << "Expected collision probability: "
+              << EXPECTED_COLLISION_PROBABILITY
+              << '\n';
 
     std::cout << "Bucket distribution:\n";
 
@@ -333,6 +343,44 @@ void PrintResults(
             << bucketStats.maximumOccupancy
             << '\n';
     }
+}
+
+// --------------------------------------------------
+// ENVIRONMENT INFORMATION
+// --------------------------------------------------
+void PrintEnvironment() {
+
+    std::cout << "\nBenchmark environment:\n";
+
+#if defined(__clang__)
+    std::cout << "Compiler: Clang "
+              << __clang_major__ << '.'
+              << __clang_minor__ << '.'
+              << __clang_patchlevel__ << '\n';
+
+#elif defined(__GNUC__)
+    std::cout << "Compiler: GCC "
+              << __GNUC__ << '.'
+              << __GNUC_MINOR__ << '.'
+              << __GNUC_PATCHLEVEL__ << '\n';
+
+#elif defined(_MSC_VER)
+    std::cout << "Compiler: MSVC "
+              << _MSC_VER << '\n';
+
+#else
+    std::cout << "Compiler: Unknown\n";
+#endif
+
+#if defined(__APPLE__)
+    std::cout << "Platform: Apple\n";
+#elif defined(__linux__)
+    std::cout << "Platform: Linux\n";
+#elif defined(_WIN32)
+    std::cout << "Platform: Windows\n";
+#else
+    std::cout << "Platform: Unknown\n";
+#endif
 }
 
 // --------------------------------------------------
@@ -366,6 +414,8 @@ void RunDataset(
 } // namespace
 
 int main() {
+
+    PrintEnvironment();
 
     std::cout
         << "CacheScope Fingerprint Distribution Benchmark\n"

@@ -4,7 +4,6 @@
 # --------------------------------------------------
 # CACHESCOPE CORE LIBRARY
 # --------------------------------------------------
-
 # Production logic shared by the backend and automated tests.
 add_library(cachescope_core STATIC
 
@@ -49,7 +48,6 @@ target_link_libraries(cachescope_core
 # --------------------------------------------------
 # CACHESCOPE BACKEND EXECUTABLE
 # --------------------------------------------------
-
 add_executable(cachescope_backend
 
     # Application entry point
@@ -73,16 +71,16 @@ target_compile_features(cachescope_backend
 
 
 # --------------------------------------------------
-# FINGERPRINT DISTRIBUTION BENCHMARK
+# HASH BENCHMARKS
 # --------------------------------------------------
-
 option(BUILD_HASH_BENCHMARKS
-    "Build hash fingerprint distribution benchmarks"
+    "Build hash-related benchmarks"
     ON
 )
 
 if(BUILD_HASH_BENCHMARKS)
 
+    # Analyse fingerprint and bucket distribution.
     add_executable(fingerprint_distribution
         benchmarks/fingerprint_distribution.cpp
     )
@@ -92,13 +90,27 @@ if(BUILD_HASH_BENCHMARKS)
             cxx_std_17
     )
 
-endif()
+    # Benchmark actual HashSet operations and
+    # analyse Robin Hood probe distances.
+    add_executable(hash_set_performance
+        benchmarks/hash_set_performance.cpp
+    )
 
+    target_link_libraries(hash_set_performance
+        PRIVATE
+            cachescope_core
+    )
+
+    target_compile_features(hash_set_performance
+        PRIVATE
+            cxx_std_17
+    )
+
+endif()
 
 # --------------------------------------------------
 # AUTOMATED TESTS
 # --------------------------------------------------
-
 if(BUILD_TESTING)
     add_subdirectory(tests)
 endif()
