@@ -1374,3 +1374,113 @@ The objective is to determine whether improved hash distribution translates into
 
 **Status:** Fingerprint-distribution experiment completed. Production/benchmark hash implementation consistency remains to be verified.
 
+# HashSet Performance Benchmarking — Insertion
+
+**Status:** Completed — Initial implementation  
+**Benchmark file:** `backend/benchmarks/hash_set_performance.cpp`  
+**Production implementation:** `backend/src/data_structures/hash_set.cpp`  
+
+## Environment
+
+* **Platform:** macOS, Apple Silicon (`arm64`)
+* **Compiler:** Apple Clang 21.0.0
+* **Standard library:** `libc++`
+* **Language standard:** C++17
+* **Build system:** CMake
+* **Benchmark dataset size:** 100,000 keys
+* **Benchmark repetitions:** 5
+
+## Dataset Configuration
+
+Four reproducible datasets are used:
+
+* Sequential integer keys.
+* Random integer keys generated using `std::mt19937_64` with seed `42`.
+* Regularly spaced integer keys (multiples of 64).
+* Boundary-oriented keys with different upper-bit patterns.
+
+## Implemented Experiments
+
+### 1. Controlled-Capacity Insertion
+
+Measures insertion performance using a capacity calculated to achieve a specified target load factor.
+
+**Target load factors:**
+
+* `0.25`
+* `0.40`
+* `0.55`
+* `0.70`
+
+**Reported metrics:**
+
+* Median insertion time.
+* Average insertion time.
+* Insertion throughput.
+* Final load factor.
+* Final capacity.
+* Final size.
+* Maximum probe distance.
+
+### 2. Resizing-Inclusive Insertion
+
+Measures insertion performance starting from the `HashSet`'s initial capacity, including automatic growth and rehashing.
+
+The same performance metrics are reported.
+
+## Preliminary Findings
+
+The sequential controlled-capacity experiment produced the following results:
+
+| Load factor | Median time | Throughput |
+| :--- | :--- | :--- |
+| 0.25 | 3.18 ms | 31.46 M/s |
+| 0.40 | 1.00 ms | 100.49 M/s |
+| 0.55 | 1.36 ms | 73.26 M/s |
+| 0.70 | 2.02 ms | 49.50 M/s |
+
+The `0.40` load factor produced the highest observed throughput in this experiment.
+
+Resizing-inclusive insertion produced median execution times between approximately `4.55` and `4.72 ms` across all four datasets.
+
+These findings are preliminary and should not be interpreted as definitive load-factor recommendations.
+
+## Observations
+
+* Maximum probe distance generally increases with load factor.
+* Structured datasets can produce different probe-distance characteristics.
+* Resizing-inclusive insertion is relatively consistent across the tested datasets.
+* The sequential dataset at load factor `0.25` produced an unusually high execution time compared with other experiments.
+
+## Methodological Improvements Identified
+
+Before treating measurements as final:
+
+* Increase repetitions from five to at least fifteen.
+* Introduce separate warm-up executions.
+* Verify controlled-capacity calculations.
+* Ensure `HashSet` construction occurs outside the timed insertion operation.
+* Record build configuration and compiler optimization settings.
+* Investigate the sequential `0.25` performance outlier.
+
+## Next Development Milestone
+
+### HashSet Lookup Performance Benchmarking
+
+**Implement:**
+
+* Successful lookup.
+* Unsuccessful lookup.
+* Mixed lookup.
+
+**Requirements:**
+
+* Use all four datasets and four target load factors.
+* Report median and average execution time, throughput, final load factor, and maximum probe distance.
+* Preserve the existing insertion benchmark and avoid changing production `HashSet` behavior without evidence.
+
+## Engineering Decision
+
+* Insertion performance and resizing-inclusive performance will remain separate experiments because they measure different aspects of `HashSet` behavior.
+* No change to the production maximum load factor of `0.70` is justified by the current measurements alone.
+
