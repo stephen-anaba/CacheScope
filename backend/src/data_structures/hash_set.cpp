@@ -188,7 +188,6 @@ void HashSet::Rehash(size_t newCapacity) {
 // --------------------------------------------------
 // ADD
 // --------------------------------------------------
-
 bool HashSet::Add(uint64_t key) {
 
     // Remove tombstones before performing Robin Hood
@@ -226,7 +225,6 @@ bool HashSet::Add(uint64_t key) {
 // --------------------------------------------------
 // CONTAINS
 // --------------------------------------------------
-
 bool HashSet::Contains(uint64_t key) const {
 
     const uint64_t hash = Hash(key);
@@ -271,7 +269,6 @@ bool HashSet::Contains(uint64_t key) const {
 // --------------------------------------------------
 // REMOVE
 // --------------------------------------------------
-
 bool HashSet::Remove(uint64_t key) {
 
     const uint64_t hash = Hash(key);
@@ -318,7 +315,6 @@ bool HashSet::Remove(uint64_t key) {
 // --------------------------------------------------
 // CLEAR
 // --------------------------------------------------
-
 void HashSet::Clear() {
 
     table_.assign(capacity_, HashEntry{});
@@ -352,6 +348,7 @@ double HashSet::GetLoadFactor() const {
            static_cast<double>(capacity_);
 }
 
+// Returns average probe distance
 size_t HashSet::GetMaxProbeDistance() const {
 
     size_t maximum = 0;
@@ -367,6 +364,32 @@ size_t HashSet::GetMaxProbeDistance() const {
 
     return maximum;
 }
+
+
+double HashSet::GetAverageProbeDistance() const {
+
+    // An empty HashSet has no probe distances to average.
+    if (size_ == 0) {
+        return 0.0;
+    }
+
+    // Use long double to reduce accumulation error
+    // when summing probe distances.
+    long double totalDistance = 0.0L;
+
+    for (const HashEntry& entry : table_) {
+
+        // Only occupied entries contribute to the average.
+        if (entry.state == EntryState::OCCUPIED) {
+            totalDistance += entry.probeCount;
+        }
+    }
+
+    return static_cast<double>(
+        totalDistance / static_cast<long double>(size_)
+    );
+} // end of GetAverageProbeDistance()
+
 
 bool HashSet::IsEmpty() const {
 
